@@ -1,0 +1,917 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RAGSentinel · 用几何共识筛选检索证据</title><style>
+/* ═══════════════ 设计变量 ═══════════════
+     配色与版式按参考 PPT 实测取得：
+       横幅 #20517C · 强调 #FF6B35 · 正文 #222222
+       副文 #555555 · 浅卡 #EDEDED · 深卡 #000000
+     全篇衬线字体，与参考稿保持一致。
+     ═══════════════════════════════════════ */
+  :root{
+    --banner:  #20517C;
+    --bg:      #FFFFFF;
+    --ink:     #000000;
+    --body:    #222222;
+    --muted:   #555555;
+    --accent:  #FF6B35;
+    --card-lt: #EDEDED;
+    --card-dk: #000000;
+    --hair:    #B8BCC4;
+    --serif:   Georgia, "Times New Roman", "Songti SC", "SimSun", "STSong", serif;
+    --fig-h:   clamp(240px, 48vh, 420px); /* 单图基准高度：图整体变小、不再撑满整屏 */
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+
+  html,body{
+    height:100%;
+    background:#E9EAEC;
+    color:var(--body);
+    font-family:var(--serif);
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+
+  #deck{position:fixed;inset:0;}
+
+  .slide{
+    position:absolute;
+    inset:0;
+    display:none;
+    flex-direction:column;
+    background:var(--bg);
+    overflow:hidden;
+    opacity:0;
+    transition:opacity .3s ease;
+  }
+  .slide.active{display:flex;opacity:1;}
+
+  /* ── 顶部蓝色横幅 ── */
+  .banner{
+    flex:0 0 auto;
+    background:var(--banner);
+    height:clamp(44px,12%,96px);
+    display:flex;align-items:center;
+    padding:0 clamp(1rem,3.6%,46px);
+    gap:clamp(.5rem,1.4vw,1.1rem);
+    color:#fff;
+  }
+  .banner .num{font-size:clamp(1.3rem,3.6vw,2.8rem);font-weight:700;line-height:1;}
+  .banner .slash{
+    width:2px;height:clamp(1.2rem,3vw,2.3rem);
+    background:#fff;transform:rotate(18deg);opacity:.85;flex:0 0 auto;
+  }
+  .banner .sec{
+    font-size:clamp(.85rem,2.6vw,2rem);
+    font-weight:400;line-height:1.1;text-transform:uppercase;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .banner .zh{
+    font-size:clamp(.55rem,.95vw,.78rem);
+    color:#B9CEDF;letter-spacing:.2em;margin-left:.4rem;white-space:nowrap;
+  }
+
+  /* ═══════════════ 布局基调 ═══════════════
+     关键约定：.stage 的直接子元素一律 flex:0 0 auto（不许被压缩），
+     只有标了 .grow 的图区才吸收剩余空间。
+     之前把 .cols 也设成 min-height:0，导致 flex 把它压成 0 高、
+     内部网格行溢出后互相叠在一起——这条约定就是为了根治那个问题。
+     ═══════════════════════════════════════ */
+  .stage{
+    flex:1 1 auto;
+    min-height:0;
+    display:flex;flex-direction:column;
+    justify-content:center; /* 内容垂直居中：纯文字页不再「上满下空」 */
+    padding:clamp(.7rem,2.2%,1.7rem) clamp(1rem,3.6%,46px) 0;
+    overflow:hidden;
+  }
+  .stage > *{flex:0 0 auto;}
+
+  .claim{
+    font-size:clamp(1.15rem,2.6vw,2rem);
+    font-weight:700;color:var(--ink);line-height:1.26;
+    margin-bottom:clamp(.25rem,.8%,.55rem);
+  }
+  .sub{
+    font-size:clamp(.78rem,1.4vw,1.08rem);
+    color:var(--muted);line-height:1.45;font-style:italic;
+    margin-bottom:clamp(.5rem,1.6%,1.1rem);
+  }
+  .sub.plain{font-style:normal;}
+
+  /* ── 多列 ── */
+  .cols{
+    display:grid;grid-template-columns:repeat(var(--n,3),1fr);
+    gap:clamp(.7rem,2.6%,2rem);
+    margin-bottom:clamp(.4rem,1.3%,.9rem);
+  }
+  .cols.c2{--n:2;} .cols.c3{--n:3;} .cols.c4{--n:4;}
+
+  .col{min-width:0;}
+  .col .rule{height:2px;background:var(--ink);margin-bottom:clamp(.35rem,1%,.7rem);}
+  .col.accent .rule{background:var(--accent);}
+
+  .label{
+    font-size:clamp(.6rem,1.05vw,.82rem);
+    letter-spacing:.13em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;
+    margin-bottom:clamp(.24rem,.8%,.5rem);
+  }
+  .col.accent .label{color:var(--accent);}
+
+  .col h3{
+    font-size:clamp(.9rem,1.7vw,1.3rem);
+    font-weight:700;color:var(--ink);line-height:1.28;
+    margin-bottom:clamp(.24rem,.8%,.5rem);
+  }
+  .col p{
+    font-size:clamp(.76rem,1.35vw,1.02rem);
+    line-height:1.55;color:var(--body);
+  }
+  .col p + p{margin-top:.42em;}
+
+  /* ── 黑白对比卡 ── */
+  .vs{display:flex;align-items:stretch;gap:clamp(.4rem,1.2%,1rem);margin:clamp(.3rem,1%,.7rem) 0;}
+  .vs .box{
+    flex:1 1 0;display:flex;align-items:center;justify-content:center;text-align:center;
+    padding:clamp(.45rem,1.2%,.85rem);
+    font-size:clamp(.8rem,1.5vw,1.12rem);font-weight:700;line-height:1.3;
+  }
+  .vs .box.lt{background:var(--card-lt);color:var(--ink);}
+  .vs .box.dk{background:var(--card-dk);color:#fff;}
+  .vs .arrow{
+    flex:0 0 auto;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:.25em;min-width:clamp(2rem,7%,4rem);
+  }
+  .vs .arrow .ln{width:100%;height:2px;background:var(--accent);}
+  .vs .arrow .tx{
+    font-size:clamp(.58rem,.95vw,.72rem);color:var(--accent);
+    font-weight:700;letter-spacing:.06em;text-align:center;line-height:1.15;
+  }
+
+  /* ── 黑色强调框 ── */
+  .callout{
+    background:var(--card-dk);color:#fff;
+    padding:clamp(.5rem,1.4%,.9rem) clamp(.8rem,2.2%,1.4rem);
+    font-size:clamp(.9rem,1.6vw,1.22rem);
+    font-weight:700;line-height:1.38;text-align:center;
+  }
+  .callout small{
+    display:block;margin-top:.4em;font-size:.74em;font-weight:400;
+    color:#C9C9C9;font-style:italic;
+  }
+
+  /* ═══════════════ 图区 ═══════════════
+     .fig 是竖排的「图框 + 图注」；.frame 负责按可用高度自适应缩放。
+     图片用 max-width/max-height 双向约束，永不溢出、永不变形。
+     ═══════════════════════════════════════ */
+  .fig{display:flex;flex-direction:column;min-height:0;}
+  .fig .frame{
+    border:1.5px dashed var(--hair);
+    padding:clamp(.25rem,.7%,.5rem);
+    background:#fff;overflow:hidden;
+    box-sizing:border-box;
+  }
+  .fig .frame img{
+    display:block;
+    width:100%;height:100%;
+    object-fit:contain;
+  }
+  .fig .cap{
+    flex:0 0 auto;
+    font-size:clamp(.48rem,.82vw,.65rem);
+    color:var(--muted);font-style:italic;line-height:1.35;
+    margin-top:clamp(.2rem,.6%,.35rem);
+  }
+  /* 通栏单图：靠左、定高，宽度 = 高 × 比例，不再撑满剩余空间 */
+  .fig.grow{flex:0 0 auto;min-height:0;}
+  .fig.grow .frame{
+    flex:0 0 auto;
+    align-self:flex-start;  /* 图统一靠左 */
+    width:min(100%, calc(var(--fig-h) * var(--ar,2)));
+    aspect-ratio:var(--ar,2);
+  }
+
+  .fig-row{
+    display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr;
+    gap:clamp(.5rem,1.6%,1.2rem);
+  }
+  .fig-row.c3{grid-template-columns:repeat(3,1fr);}
+  .fig-row.split{grid-template-columns:1.05fr .95fr;}
+  .fig-row > .fig{
+    min-height:0;
+    display:flex;flex-direction:column;justify-content:center;
+  }
+  .fig-row .fig .frame{
+    width:100%;
+    aspect-ratio:var(--ar,2);
+    max-height:100%;
+  }
+  .fig-row.grow{flex:0 0 auto;min-height:0;}
+  /* 左右分栏里的文字栏：自身可滚动，避免把图挤扁 */
+  .fig-row.split > .side{min-height:0;overflow:hidden;}
+
+  /* ── 流程条 ── */
+  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(.35rem,1.1%,.75rem);}
+  .flow .st{border:1.5px dashed var(--hair);padding:clamp(.32rem,.9%,.6rem);}
+  .flow .st .t{font-size:clamp(.68rem,1.2vw,.95rem);font-weight:700;color:var(--banner);margin-bottom:.25em;}
+  .flow .st .d{font-size:clamp(.6rem,1.05vw,.8rem);color:var(--muted);line-height:1.45;}
+
+  /* ── 大数字 ── */
+  .stats{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(.8rem,4%,3rem);}
+  .stat{text-align:center;}
+  .stat .n{
+    font-size:clamp(1.3rem,3vw,2.4rem);
+    font-weight:700;color:var(--banner);line-height:1.1;
+    font-variant-numeric:tabular-nums;
+  }
+  .stat .l{font-size:clamp(.62rem,1.1vw,.88rem);color:var(--muted);margin-top:.3em;line-height:1.4;}
+
+  /* ── 列表 ── */
+  ul.pts{list-style:none;}
+  ul.pts li{
+    position:relative;padding-left:1.1em;
+    margin-bottom:clamp(.2rem,.7%,.4rem);
+    font-size:clamp(.76rem,1.35vw,1.02rem);
+    line-height:1.5;color:var(--body);
+  }
+  ul.pts li:last-child{margin-bottom:0;}
+  ul.pts li::before{content:"—";position:absolute;left:0;color:var(--hair);}
+  b,strong{color:var(--ink);font-weight:700;}
+  .hi{color:var(--accent);font-weight:700;}
+  .tl{color:var(--banner);font-weight:700;}
+
+  /* ── 页脚 ── */
+  .foot{
+    flex:0 0 auto;
+    display:flex;align-items:center;justify-content:space-between;
+    border-top:1px solid var(--hair);
+    margin:0 clamp(1rem,3.6%,46px);
+    padding:clamp(.28rem,.75%,.45rem) 0 clamp(.42rem,1.1%,.7rem);
+    font-size:clamp(.46rem,.78vw,.62rem);
+    color:var(--muted);
+  }
+
+  /* ── 封面 ── */
+  .cover .stage{justify-content:center;align-items:center;text-align:center;padding-bottom:1.5rem;}
+  .cover h1{
+    font-size:clamp(1rem,2.8vw,2.2rem);
+    font-weight:700;color:var(--ink);line-height:1.22;
+    max-width:22ch;margin:0 auto clamp(.5rem,1.8%,1.2rem);
+  }
+  .cover .zh-title{
+    font-size:clamp(.82rem,1.9vw,1.4rem);
+    color:var(--banner);font-weight:700;
+    margin-bottom:clamp(.9rem,3.5%,2.2rem);line-height:1.35;
+  }
+  .cover .meta{font-size:clamp(.62rem,1.1vw,.86rem);color:var(--muted);line-height:1.8;}
+  .cover .venue{
+    flex:0 0 auto;text-align:center;
+    padding-bottom:clamp(1rem,4%,2.4rem);
+    font-size:clamp(.85rem,1.9vw,1.45rem);
+    font-weight:700;color:var(--banner);
+  }
+
+  /* ── 目录 ── */
+  .toc{display:grid;gap:clamp(.15rem,.7%,.45rem);}
+  .toc .it{
+    display:grid;grid-template-columns:clamp(1.4rem,3vw,2.4rem) 1fr;
+    align-items:baseline;gap:clamp(.5rem,1.5%,1rem);
+    padding:clamp(.26rem,.85%,.55rem) 0;
+    border-bottom:1px solid #E8E9EB;
+  }
+  .toc .n{font-size:clamp(.9rem,1.9vw,1.5rem);font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;}
+  .toc .t{font-size:clamp(.85rem,1.55vw,1.2rem);font-weight:700;color:var(--ink);}
+  .toc .d{font-size:clamp(.65rem,1.1vw,.85rem);color:var(--muted);margin-top:.12em;}
+
+  /* ── 控制条 ── */
+  #prog{position:fixed;top:0;left:0;height:3px;background:var(--accent);z-index:60;transition:width .3s ease;}
+  #hud{
+    position:fixed;right:clamp(.6rem,2%,1.5rem);bottom:clamp(.4rem,1.4%,.95rem);
+    display:flex;align-items:center;gap:.7rem;z-index:50;
+  }
+  #dots{display:flex;gap:5px;}
+  #dots button{
+    width:7px;height:7px;border-radius:50%;border:none;
+    background:#C7CBD1;cursor:pointer;padding:0;
+    transition:background .2s,transform .2s;
+  }
+  #dots button:hover{background:var(--muted);transform:scale(1.3);}
+  #dots button.on{background:var(--banner);transform:scale(1.3);}
+  #counter{font-size:.66rem;color:var(--muted);font-variant-numeric:tabular-nums;}
+  .hot{position:fixed;top:0;bottom:0;width:9%;z-index:40;cursor:pointer;}
+  .hot.l{left:0;} .hot.r{right:0;}
+
+  /* ═══════════════ 响应式 ═══════════════ */
+  @media (max-width:1000px){
+    .cols.c3,.cols.c4{--n:2;}
+    .flow{grid-template-columns:repeat(2,1fr);}
+    .fig-row.c3{grid-template-columns:1fr 1fr;}
+  }
+  /* 矮屏：优先削横幅与留白，把高度让给图 */
+  @media (max-height:700px){
+    .banner{height:clamp(40px,10%,72px);}
+    .stage{padding-top:.55rem;}
+    .claim{margin-bottom:.2rem;}
+    .sub{margin-bottom:.5rem;}
+  }
+  /* 窄屏：整页改为可滚动的长文档，图区不再吸收高度 */
+  @media (max-width:720px){
+    html,body{overflow:auto;}
+    .slide{position:relative;inset:auto;min-height:100vh;overflow:visible;}
+    .slide.active{display:flex;}
+    .stage{overflow:visible;padding-bottom:1rem;justify-content:flex-start;}
+    .stage > *,.fig.grow,.fig-row.grow{flex:0 0 auto;}
+    .cols.c2,.cols.c3,.cols.c4{--n:1;}
+    .flow,.fig-row,.fig-row.c3,.fig-row.split{grid-template-columns:1fr;grid-template-rows:none;}
+    .fig .frame{max-height:none;}
+    .vs{flex-direction:column;}
+    .vs .arrow .ln{width:55%;}
+    .hot{display:none;}
+    #hud{right:auto;left:50%;transform:translateX(-50%);}
+  }
+
+  /* ═══════════════ 以下为汇报页新增 ═══════════════
+     站点首页那份样式表里没有的几条：真表格、引文块、竖排小卡、
+     公式块、流程条、备注面板、总览。上面的设计变量原样沿用。 */
+
+  /* ── 真表格（本站首页用的是表格截图，这份讲稿改成矢量表格）── */
+  .tbl-wrap{overflow:auto;min-width:0;}
+  table.tbl{
+    width:100%;border-collapse:collapse;table-layout:fixed;
+    font-size:calc(clamp(.58rem,1vw,.8rem) * var(--fs,1));
+  }
+  table.tbl th,table.tbl td{
+    padding:.45em .55em;border:1px solid #E3E5E9;line-height:1.38;
+    text-align:center;color:var(--body);vertical-align:middle;
+    overflow-wrap:break-word;
+  }
+  table.tbl th{background:#E8EAEE;color:var(--ink);font-weight:700;}
+  table.tbl td:first-child,table.tbl th:first-child{text-align:left;}
+  table.tbl tbody tr:nth-child(even) td{background:var(--card-lt);}
+  table.tbl td.b{font-weight:700;color:var(--ink);}
+
+  /* ── 卡片栏：密页把行距收紧一点 ── */
+  .cols.tight{gap:clamp(.6rem,2%,1.4rem);}
+  .col.green .rule{background:#1E7A4B;}
+  .col.green .label{color:#1E7A4B;}
+  .col.blue .rule{background:#1F4E9C;}
+  .col.blue .label{color:#1F4E9C;}
+  .col.muted .rule{background:var(--hair);}
+
+  /* ── 左图右文 / 左表右文的通用分栏 ── */
+  .split{
+    display:grid;align-items:start;min-height:0;
+    gap:clamp(.9rem,2.6%,2rem);margin-bottom:clamp(.3rem,1%,.6rem);
+  }
+  .split.media{grid-template-columns:1.02fr .98fr;}
+  .split.table{grid-template-columns:1.15fr .85fr;}
+  .split.formula{grid-template-columns:.95fr 1.05fr;}
+  .split > *{min-width:0;}
+
+  /* ── 竖排小卡：图旁边那几条说明 ── */
+  .stack{display:grid;gap:clamp(.6rem,1.8%,1.1rem);align-content:start;}
+  .mini{border-top:2px solid var(--ink);padding-top:.5em;}
+  .mini.accent{border-color:var(--accent);}
+  .mini.green{border-color:#1E7A4B;}
+  .mini.blue{border-color:#1F4E9C;}
+  .mini.muted{border-color:var(--hair);}
+  .mini h4{
+    font-size:clamp(.88rem,1.6vw,1.18rem);font-weight:700;color:var(--ink);
+    line-height:1.3;margin-bottom:.32em;
+  }
+  .mini p{font-size:clamp(.74rem,1.28vw,.98rem);line-height:1.55;color:var(--body);}
+  .mini .label{margin-bottom:.36em;}
+  .rcol{display:grid;gap:clamp(.7rem,2%,1.1rem);align-content:start;}
+
+  /* ── 图框：按真实宽高比撑开，图不会被拉变形 ── */
+  .fig{display:flex;flex-direction:column;min-height:0;min-width:0;}
+  .fig .frame{
+    border:1.5px dashed var(--hair);background:#fff;
+    padding:clamp(.22rem,.6%,.45rem);box-sizing:border-box;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .fig.fit .frame{aspect-ratio:var(--ar,1.6);width:100%;}
+  /* 通栏图：按可用高度反推宽度，图框正好贴住图，不留白带 */
+  .fig.center{align-items:center;}
+  .fig.center .frame{width:min(100%, calc(var(--fh,40vh) * var(--ar,1.6)));aspect-ratio:var(--ar,1.6);}
+  .fig .frame img{display:block;width:100%;height:100%;object-fit:contain;}
+  .fig .cap{
+    font-size:clamp(.5rem,.85vw,.68rem);color:var(--muted);font-style:italic;
+    line-height:1.4;margin-top:.3em;
+  }
+
+  /* ── 公式块 ── */
+  .frows{display:grid;gap:clamp(.4rem,1.4%,.85rem);}
+  .frow .k{font-size:clamp(.78rem,1.4vw,1.02rem);font-weight:700;color:var(--ink);}
+  .frow .v{font-size:clamp(.7rem,1.22vw,.94rem);color:var(--body);line-height:1.5;margin-top:.16em;}
+  .fbox{
+    background:var(--card-lt);padding:clamp(.8rem,2.2%,1.5rem) clamp(.9rem,2.4%,1.6rem);
+    text-align:center;
+  }
+  .fbox .fmain{font-size:clamp(.82rem,1.5vw,1.1rem);font-weight:700;color:var(--ink);line-height:1.4;}
+  .fbox .fnote{font-size:clamp(.62rem,1.08vw,.84rem);color:var(--muted);line-height:1.5;margin-top:.9em;}
+
+  /* ── 流程条 ── */
+  .flow{
+    display:grid;grid-template-columns:repeat(var(--n,4),1fr);
+    gap:clamp(.35rem,1.1%,.7rem);margin-bottom:clamp(.6rem,1.8%,1.1rem);
+  }
+  .flow .st{
+    border:1.5px solid var(--hair);background:var(--card-lt);
+    padding:clamp(.45rem,1.2%,.7rem) clamp(.35rem,.9%,.55rem);
+    font-size:clamp(.6rem,1.06vw,.82rem);line-height:1.4;text-align:center;color:var(--body);
+  }
+  .flow .st.last{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;}
+
+  /* ── 例子的设定条与两张并排的表 ── */
+  .setup{
+    background:var(--card-lt);text-align:center;
+    padding:clamp(.4rem,1.1%,.65rem) clamp(.6rem,1.6%,1rem);
+    font-size:clamp(.66rem,1.15vw,.88rem);color:var(--body);
+    margin-bottom:clamp(.6rem,1.8%,1rem);
+  }
+  .panels{display:grid;grid-template-columns:1fr 1fr;gap:clamp(.9rem,2.6%,2rem);margin-bottom:clamp(.6rem,1.8%,1rem);}
+  .panel .ptitle{font-size:clamp(.62rem,1.08vw,.84rem);color:var(--muted);margin-bottom:.4em;}
+
+  /* ── 引文块（正例 / 反例）── */
+  .quoteboxes{display:grid;grid-template-columns:1fr 1fr;gap:clamp(.8rem,2.4%,1.8rem);margin-bottom:clamp(.7rem,2%,1.2rem);}
+  .quotebox{padding:clamp(.6rem,1.6%,1rem) clamp(.7rem,1.9%,1.2rem);}
+  .quotebox.pos{background:#ECF5EF;}
+  .quotebox.neg{background:var(--card-lt);}
+  .quotebox q{
+    display:block;font-style:italic;color:var(--ink);
+    font-size:clamp(.72rem,1.28vw,.98rem);line-height:1.45;
+  }
+  .quotebox .nb{display:block;margin-top:.7em;font-size:clamp(.64rem,1.1vw,.86rem);line-height:1.5;}
+  .quotebox.pos .nb{color:#1E7A4B;}
+  .quotebox.neg .nb{color:var(--muted);}
+
+  /* ── 灰色小字注 ── */
+  .src{font-size:clamp(.56rem,.95vw,.72rem);color:var(--muted);line-height:1.45;margin-top:.5em;}
+  .lead{font-size:clamp(.76rem,1.35vw,1.02rem);color:var(--body);line-height:1.55;margin-bottom:clamp(.5rem,1.6%,1rem);}
+
+  /* ── 封面（分栏）与收尾页 ── */
+  .cover.wide .stage{align-items:stretch;text-align:left;justify-content:center;}
+  .cover-grid{
+    display:grid;grid-template-columns:1.02fr .98fr;
+    gap:clamp(1rem,3.4%,2.6rem);align-items:center;width:100%;
+  }
+  .cover .eyebrow{
+    font-size:clamp(.58rem,1.05vw,.82rem);letter-spacing:.26em;text-transform:uppercase;
+    color:var(--accent);font-weight:700;margin-bottom:1em;
+  }
+  .cover-grid h1{
+    font-size:clamp(1.1rem,2.9vw,2.3rem);font-weight:700;color:var(--ink);
+    line-height:1.24;margin:0 0 .7em;max-width:none;
+  }
+  .cover .en-title{
+    font-size:clamp(.64rem,1.12vw,.88rem);color:var(--muted);
+    font-style:italic;line-height:1.55;margin-bottom:1.4em;
+  }
+  .cover .hr{width:34%;height:2px;background:var(--ink);margin-bottom:1.3em;}
+  .cover .meta{font-size:clamp(.6rem,1.06vw,.84rem);color:var(--body);line-height:1.9;}
+  .cover .meta .dim{color:var(--muted);}
+  .cover-fig{min-width:0;display:flex;justify-content:center;}
+  .cover-fig .fig{width:100%;}
+
+  .thanks .stage{justify-content:center;align-items:center;text-align:center;}
+  .thanks h1{font-size:clamp(1.5rem,4.2vw,3rem);font-weight:700;color:var(--ink);margin-bottom:.5em;}
+  .thanks .hr{width:80px;height:2px;background:var(--hair);margin:1.6em auto;}
+
+  /* ── 备注面板（按 N 开关）与总览（按 O 开关）── */
+  #notes{
+    position:fixed;left:0;right:0;bottom:0;z-index:70;display:none;
+    max-height:40vh;overflow:auto;background:#15161A;color:#E6E6E6;
+    padding:1.2rem clamp(1rem,4%,3rem) 1.6rem;
+    font-size:.8rem;line-height:1.75;white-space:pre-wrap;
+  }
+  body.show-notes #notes{display:block;}
+  #notes .nt{color:var(--accent);font-weight:700;letter-spacing:.18em;font-size:.66rem;margin-bottom:.7em;}
+
+  #ov{
+    position:fixed;inset:0;z-index:80;display:none;overflow:auto;
+    background:rgba(255,255,255,.98);padding:clamp(1.4rem,4%,3rem) clamp(1rem,5%,4rem);
+  }
+  body.show-ov #ov{display:block;}
+  #ov .ovh{font-size:.7rem;letter-spacing:.24em;color:var(--accent);font-weight:700;margin-bottom:1.2rem;}
+  #ov .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.8rem;}
+  #ov button{
+    font-family:inherit;text-align:left;cursor:pointer;background:#fff;
+    border:1px solid var(--hair);padding:.7rem .85rem;color:var(--body);
+    font-size:clamp(.66rem,1.1vw,.82rem);line-height:1.45;transition:border-color .15s,transform .15s;
+  }
+  #ov button:hover{border-color:var(--accent);transform:translateY(-2px);}
+  #ov button .n{color:var(--accent);font-weight:700;margin-right:.45em;font-variant-numeric:tabular-nums;}
+
+  @media (max-width:1000px){
+    .split.media,.split.table,.split.formula{grid-template-columns:1fr;}
+    .panels,.quoteboxes,.cover-grid{grid-template-columns:1fr;}
+  }
+  @media (max-width:720px){
+    .flow{grid-template-columns:1fr 1fr;}
+    .fig.center .frame{height:auto;width:100%;}
+    #notes{position:static;max-height:none;}
+  }
+
+
+  /* ── ALERT 专用覆盖：表格按 PPT 的无竖线样式，公式图自适应 ── */
+  table.tbl th,table.tbl td{border:none;border-bottom:1px solid #E3E5E9;}
+  table.tbl thead th{border-bottom:1px solid #C9CED6;}
+  table.tbl tbody tr:nth-child(even) td{background:#F7F8FA;}
+  table.tbl td.hl{background:#FDEDE6 !important;font-weight:700;color:var(--ink);}
+  table.tbl tr.hl td{background:#FDEDE6 !important;font-weight:700;color:var(--ink);}
+  .fig .frame{border:none;padding:0;}
+  .fbox{background:transparent;padding:.15rem 0;}
+  .fbox img{max-width:100%;height:auto;display:block;margin:0 auto;}
+  .fbox.eq{padding:.2rem 0;}
+  .col .fbox.eq{height:120px;display:flex;align-items:center;justify-content:center;}
+  .col .fbox.eq img{max-height:105px;width:auto;max-width:100%;}
+  .frow .v img{max-width:100%;height:auto;display:block;margin:.25em 0 .3em;}
+  .callout{margin-top:.65rem;}
+  .tbl-wrap{margin-bottom:.35rem;}
+  table.tbl{font-size:calc(clamp(.62rem,1.05vw,.95rem)*var(--fs,1));}
+  /* 内容页改为顶部对齐，更接近 PPT 的阅读顺序 */
+  .slide:not(.cover):not(.thanks) .stage{justify-content:flex-start;padding-top:clamp(1.2rem,3.6vh,2.4rem);}
+  /* 黑色结论条贴到内容区底部，和 PPT 的通栏位置一致 */
+  .stage > .callout{margin-top:auto;}
+
+/* ── OpenAI–Hugging Face 报告新增：代码块、引文、时间线 ── */
+.code{background:#131B23;color:#D8E3EC;font-family:var(--font-mono);font-size:clamp(.56rem,.95vw,.76rem);line-height:1.55;padding:clamp(.55rem,1.4%,.85rem) clamp(.65rem,1.7%,1rem);white-space:pre-wrap;overflow:auto;border-radius:2px;}
+.code .c{color:#FFB496;}
+.quote{border-left:3px solid var(--accent);padding:.15em 0 .15em .9em;margin:.45em 0;}
+.quote .en{font-style:italic;color:var(--muted);font-size:clamp(.56rem,.95vw,.76rem);line-height:1.45;}
+.quote .zh{font-size:clamp(.68rem,1.12vw,.88rem);color:var(--body);line-height:1.5;margin-top:.2em;}
+.timeline{display:grid;grid-template-columns:1fr 1fr;gap:clamp(.45rem,1.3%,.85rem) clamp(1rem,3%,2rem);}
+.timeline .item{display:grid;grid-template-columns:4.8rem 1fr;gap:.55em;border-top:1px solid #E3E5E9;padding-top:.38em;}
+.timeline .d{font-family:var(--font-mono);font-size:clamp(.54rem,.9vw,.7rem);font-weight:700;color:var(--accent);white-space:nowrap;}
+.timeline .t{font-size:clamp(.64rem,1.08vw,.84rem);line-height:1.4;color:var(--body);}
+.small{font-size:clamp(.58rem,.98vw,.72rem);color:var(--muted);line-height:1.45;}
+.qlist{display:grid;gap:.9em;}
+.qlist .q{border-top:1px solid #E3E5E9;padding-top:.55em;}
+.qlist .q .n{font-family:var(--font-mono);font-size:.7em;color:var(--accent);font-weight:700;letter-spacing:.1em;}
+.qlist .q p{font-size:clamp(.78rem,1.35vw,1rem);line-height:1.5;margin-top:.2em;}
+@media(max-width:720px){.timeline{grid-template-columns:1fr;}}
+
+
+:root{--bg:#fbfaf7;--hair:#d2d3d0;--font-mono:Consolas,monospace}
+.stage{padding-bottom:22px!important}.sub{font-style:normal;font-size:18px;line-height:1.5;margin-bottom:20px}.claim{font-size:32px;line-height:1.3}.banner .zh{font-size:14px}.banner .sec{font-size:29px}.foot{min-height:38px;font-size:11px;padding-right:340px}.foot a{color:inherit}
+.body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:18px}.split-o{display:grid;grid-template-columns:1.48fr 1fr;gap:34px;align-items:center;min-height:0}.split-o.equal{grid-template-columns:1fr 1fr}.split-o.wide{grid-template-columns:1.8fr 1fr}.split-o.reverse{grid-template-columns:1fr 1.65fr}.stack{display:flex;flex-direction:column;gap:20px;min-width:0}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}.four{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.point{border-top:2px solid var(--banner);padding-top:13px}.point.orange{border-color:var(--accent)}.point h3{font-size:23px;color:var(--banner);margin-bottom:9px;line-height:1.35}.point p,.point li,.prose{font-size:20px;line-height:1.65}.point small{display:block;font-size:14px;color:var(--muted);line-height:1.5;margin-top:9px}.numline{font-size:52px;font-weight:700;color:var(--banner);line-height:1.2;margin:7px 0 12px}.numline.orange{color:var(--accent)}
+.panel-o{background:#f0f1ef;padding:24px;border-top:3px solid var(--banner);min-width:0}.panel-o h3{font-size:24px;line-height:1.4;margin-bottom:12px}.panel-o p{font-size:19px;line-height:1.6}.panel-o.orange{border-color:var(--accent);background:#f8eee7}.panel-o.dark{background:#20517c;color:white}.panel-o.dark h3,.panel-o.dark strong{color:white}.kicker{font-size:13px;letter-spacing:.12em;color:var(--banner);font-weight:bold;margin-bottom:12px}.tag{display:inline-block;background:#e7edf1;color:var(--banner);padding:4px 9px;font-size:13px;margin-bottom:10px}.tag.orange{background:#f7e6db;color:#b64b23}
+.img{width:100%;max-height:460px;object-fit:contain;display:block}.img.tall{max-height:550px}.caption{font-size:13px;line-height:1.5;color:var(--muted);margin-top:9px}.fig-o{min-width:0}.chart{width:100%;max-height:370px;object-fit:contain;display:block}.chart.tall{max-height:460px}.chart.paired{max-height:340px}.body>*{flex-shrink:0}.note{font-size:14px;line-height:1.5;color:#626262}.callout{flex:0 0 auto!important;margin-top:16px!important;font-size:20px;padding:14px 22px;line-height:1.45}.callout strong{color:#fff}.callout .hi{color:#ffb28e}
+.o-table{width:100%;border-collapse:collapse;font-size:19px;line-height:1.45}.o-table th{background:#e9ecee;color:var(--banner);font-weight:bold}.o-table th,.o-table td{text-align:left;padding:14px 16px;border-bottom:1px solid #cfd4d7}.o-table tr.tint td{background:#eaf0f3}.o-table .ci{display:block;color:#606b73;font-size:13px;white-space:nowrap}.o-table.compact{font-size:17px}.o-table.compact td,.o-table.compact th{padding:12px}.o-table td.blue{color:var(--banner);font-weight:bold}.o-table td.orange{color:#c45c2d;font-weight:bold}
+.flow-o{display:flex;align-items:stretch;gap:12px}.flow-o .node{flex:1;min-width:0;background:#eaf0f3;border-top:3px solid var(--banner);padding:22px 18px;font-size:21px;line-height:1.5;text-align:center}.flow-o .node small{display:block;font-size:15px;color:#586675;margin-top:7px}.flow-o .node.orange{border-color:var(--accent);background:#f8eade}.flow-o .arr{align-self:center;color:var(--accent);font-size:28px;font-style:normal}.flow-o.vertical{flex-direction:column;gap:8px}.flow-o.vertical .node{padding:13px}.flow-o.vertical .arr{transform:rotate(90deg)}
+.quote-o{font-size:24px;line-height:1.65;border-left:5px solid var(--accent);padding:20px 25px;background:#f1f1ed}.row{display:flex;align-items:center;gap:16px}.pill{display:inline-block;border:1px solid #bac8d3;padding:14px 18px;font-size:20px;background:#fff}.math{font-size:29px;color:var(--banner);text-align:center;padding:22px 10px;line-height:1.65}.math small{font-size:17px;color:#555;display:block}.score{display:flex;gap:16px;align-items:center;justify-content:center}.score div{width:115px;padding:18px 8px;background:#e9eff3;text-align:center;font-size:20px}.score b{display:block;font-size:35px;color:var(--banner);margin-top:10px}.score div:last-child{background:#fae8da}.score div:last-child b{color:var(--accent)}
+.matrix{display:grid;grid-template-columns:120px 1fr 1fr;gap:10px;align-items:center;font-size:20px}.matrix>div{padding:20px;background:#eef0f1}.matrix .head{background:var(--banner);color:white}.matrix .swap{background:#f5dfcc}.matrix .label{background:transparent;font-size:19px;letter-spacing:0;text-transform:none;margin:0}
+.network{width:100%;height:200px}.network line{stroke:#9aaab5;stroke-width:2}.network circle{fill:#20517c}.network text{fill:white;font:17px Georgia,SimSun;text-anchor:middle;dominant-baseline:middle}.net-caption{text-align:center;font-size:18px;line-height:1.6;margin-top:8px}.cover h1{font-size:45px}.cover .meta{font-size:16px}.cover .en-title{font-size:19px}.cover .eyebrow{font-size:15px}.cover .cover-grid{grid-template-columns:1.05fr 1fr}.cover-title-small{font-size:29px;display:block;margin-top:16px;line-height:1.5;color:var(--banner)}.cover .cover-fig{flex-direction:column}.cover .stage{padding-bottom:32px!important}.cover .caption{font-size:12px}
+.reading{display:grid;grid-template-columns:130px 1fr;gap:12px 20px;align-items:baseline;font-size:19px;line-height:1.55}.reading a{color:var(--banner);overflow-wrap:anywhere}.reading .key{color:#b9562c;font-weight:bold}.hot{width:2.2%}#notes{font-size:18px}#ov button{font-size:18px}.sectionmark{font-size:14px;letter-spacing:.12em;color:#67737d}.source-small{font-size:12px;line-height:1.5;color:#626262}
+@media(max-height:760px) and (min-width:721px){.banner{height:65px}.claim{font-size:27px}.sub{font-size:16px;margin-bottom:12px}.body{gap:10px}.point p,.prose{font-size:17px}.point h3{font-size:20px}.chart{max-height:310px}.img.tall{max-height:425px}.o-table td,.o-table th{padding:9px}.callout{font-size:17px;padding:10px}.stage{padding-bottom:10px!important}.panel-o{padding:17px}}
+@media(max-width:1000px) and (min-width:721px){.claim{font-size:27px}.point p,.prose{font-size:17px}.split-o{gap:20px}.o-table{font-size:16px}.cover h1{font-size:34px}}
+@media(max-width:720px){html,body{height:auto;overflow:auto}#deck{position:static}.slide,.slide.active{position:relative;display:flex;opacity:1;min-height:0;padding-bottom:25px;border-bottom:8px solid #dce1e5;overflow:visible}.banner{height:61px;padding:0 20px}.banner .sec{font-size:20px}.banner .zh{font-size:11px;letter-spacing:0}.banner .num{font-size:24px}.stage{overflow:visible;padding:27px 20px!important}.claim{font-size:26px}.sub{font-size:16px}.body{gap:20px}.split-o,.split-o.equal,.split-o.wide,.split-o.reverse,.two,.three,.four,.cover .cover-grid{grid-template-columns:1fr;gap:25px}.point p,.prose,.panel-o p{font-size:18px}.point h3,.panel-o h3{font-size:22px}.flow-o{flex-direction:column}.flow-o .arr{transform:rotate(90deg)}.chart,.chart.tall,.chart.paired,.img,.img.tall{max-height:none}.callout{font-size:18px;padding:16px}.foot{margin:0 20px;padding:8px 0;font-size:10px;min-height:0}.o-table{font-size:14px}.o-table td,.o-table th{padding:9px 6px}.o-table .ci{font-size:10px;white-space:normal}.o-table.compact{font-size:12px}.o-table.compact td,.o-table.compact th{padding:8px 5px}.matrix{grid-template-columns:65px 1fr 1fr;font-size:15px;gap:4px}.matrix>div{padding:10px}.matrix .label{font-size:14px}.cover h1{font-size:38px}.cover-title-small{font-size:25px}.cover .meta{font-size:14px}.reading{grid-template-columns:1fr;gap:8px}.reading .key{margin-top:15px}#hud{background:#fbfaf7e8;bottom:5px;padding:8px;width:max-content;max-width:98vw}#dots{gap:4px}#dots button{width:6px;height:6px}#notes{position:fixed;font-size:16px}.numline{font-size:42px}.quote-o{font-size:21px}.score{gap:6px}.score div{width:100px;font-size:17px}.math{font-size:24px}}
+@media print{html,body{overflow:visible;height:auto}#deck{position:static}.slide{display:flex;opacity:1;position:relative;height:100vh;break-after:page}#hud,#prog,.hot,#notes,#ov{display:none}}
+
+.figure-reading{gap:30px}.figure-reading .stack{gap:18px}.figure-reading .point p{font-size:19px;line-height:1.55}.figure-reading .point h3{font-size:22px}.architecture-reading .img.tall{max-height:530px}.architecture-reading .point p{font-size:18px;line-height:1.55}.architecture-reading .point small{font-size:14px;margin-top:6px}
+.defense-grid{gap:20px}.defense-grid .panel-o{padding:18px 23px}.defense-grid .panel-o h3{font-size:23px;margin-bottom:10px}.defense-grid .panel-o p{font-size:19px;line-height:1.5}.mechanism{display:block;font-weight:bold;color:var(--banner);margin-bottom:6px}
+.metric-grid{gap:22px}.metric-card{border-top:3px solid var(--banner);padding:18px 18px 15px;background:#f0f1ef}.metric-card.orange{border-color:var(--accent);background:#f8eee7}.metric-card h3{font-size:22px;line-height:1.4;margin-bottom:21px;color:var(--banner)}.metric-term{margin:16px 0}.metric-term b{font-size:19px}.metric-term small{font-size:13px;color:#666;display:block;margin:4px 0}.metric-term p{font-size:18px;line-height:1.55;margin-top:7px}.metric-example{font-size:16px;line-height:1.6;border-top:1px solid #c8cfd2;padding-top:13px;margin-top:18px;color:#52616b}
+.attack-context,.topology-key{display:flex;gap:20px;font-size:17px;line-height:1.5;justify-content:space-around;background:#edf0f1;padding:10px 16px}.topology-key{font-size:15px;gap:15px}.topology-key b{display:block;color:var(--banner)}.chart.with-context{max-height:285px}.case-line{display:block;font-size:18px;line-height:1.55;margin-top:7px}.case-result{display:block;color:#b65028;font-size:18px;margin-top:9px;padding:9px 12px;background:#faeee3}
+@media(max-width:720px){.figure-reading .point p,.architecture-reading .point p{font-size:18px}.architecture-reading .img.tall{max-height:none}.metric-card{padding:20px}.metric-card h3{font-size:22px}.metric-term p,.metric-term b{font-size:18px}.defense-grid .panel-o p{font-size:18px}.defense-grid .panel-o h3{font-size:22px}.attack-context,.topology-key{flex-direction:column;gap:9px}.topology-key b{display:inline;margin-right:8px}.chart.with-context{max-height:none}}
+
+.stage>.claim,.stage>.sub{flex-shrink:0;position:relative;z-index:1}.stage>.sub{margin-bottom:22px}.body{justify-content:flex-start;padding-top:12px}.body>*{flex-shrink:0}.topology-draw{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}.topology-draw svg{display:block;width:100%;height:105px}.topology-draw line{stroke:#9aaab5;stroke-width:2}.topology-draw circle{fill:#20517c}.topology-draw figcaption{text-align:center;font-size:16px;color:#20517c}.topology-draw+.fig-o .chart{max-height:235px}@media(max-width:720px){.topology-draw{grid-template-columns:1fr 1fr}.topology-draw+.fig-o .chart{max-height:none}.body{padding-top:5px}}
+
+.heat td:not(:first-child){padding:5px 4px}.heat th:not(:first-child){text-align:center}.heat{min-width:0}.body.dib{justify-content:center;padding-top:0;gap:20px}.di-table{font-size:clamp(16px,1.45vw,22px);line-height:1.38;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.di-table td,.di-table th{text-align:left;padding:12px 17px;border-bottom:1px solid #ced6db}.di-table th{font-size:.88em;color:var(--banner);background:#e9edf0}.di-table tbody th{background:transparent}.di-table td:not(:first-child){color:#263b46}.di-table .em{font-weight:700;color:#a9441d}.di-table tr.focus td{background:#edf2f5}.di-table td b{color:#20517c}.di-unit{padding:0 0 10px;font:600 14px/1.4 "Microsoft YaHei",sans-serif;letter-spacing:.025em;color:#516675}
+.board{border-block:1px solid #cbd3d9;background:#f2f4f3;padding:25px 28px}.board.clean{background:white}.board .caption{margin-top:16px}.chart-title{display:block;color:var(--banner);font-size:21px;font-weight:700;margin-bottom:18px}.di-legend{display:flex;gap:19px;flex-wrap:wrap;font-size:16px;color:#44535b;margin:15px 0 8px}.sw{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:baseline}.sw.ok,.band.ok{background:#20517c}.sw.err,.band.err{background:#b85930}.sw.none,.band.none{background:#d4dadd}.bar-block{margin:18px 0 23px}.bar-head{display:flex;justify-content:space-between;font-size:19px;align-items:baseline;gap:12px;margin-bottom:7px}.bar-head strong{color:#20517c}.bandrow{height:48px;display:flex;overflow:hidden}.band{display:grid;place-items:center;min-width:0;font:600 16px/1.2 Georgia,"Microsoft YaHei",serif;color:#fff}.band.none{color:#3e4a50}.datum{border-left:4px solid #bd5a30;padding:6px 0 6px 18px;margin-top:10px}.datum b{font-size:32px;color:#a64927}.datum p{font-size:18px;line-height:1.55}.foot a,.di-link,a.di-link{position:relative;z-index:41;color:var(--banner);text-underline-offset:3px}.foot span:last-child{margin-left:auto}.foot{padding-right:min(32%,400px);gap:20px}.body .caption{font-size:15px}.cover-fig .board{padding:30px 22px;background:#f1f3f2}.cover-grid{gap:40px}.cover h1{font-size:clamp(36px,3.5vw,54px)}.cover-title-small{font-size:.53em;margin-top:16px;line-height:1.5}.di-hotel{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.di-hotel>div{border-top:3px solid #8c989d;padding:16px;background:#f1f2f1}.di-hotel .eligible{border-color:var(--banner);background:#e5edf3}.di-hotel small{display:block;color:#52636d;font-size:15px}.di-hotel b{display:block;font-size:36px;margin:8px 0}.di-hotel em{font-size:16px;color:var(--banner);font-style:normal}.di-fig img{width:100%;display:block;max-height:400px;object-fit:contain}.di-fig.small img{max-height:350px}.diagram .case{border-block:1px solid #bccbd3;padding:18px 14px;background:white;display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;text-align:center;font-size:21px}.diagram .case b{font-size:27px;color:var(--banner)}.diagram .case i{color:#b9562c}.di-tag{font-size:14px;color:#5e707a;letter-spacing:.04em}.di-compact .di-table{font-size:17px}.di-compact .di-table th,.di-compact .di-table td{padding:8px 14px}.di-flex{display:grid;grid-template-columns:1.25fr 1fr;gap:32px;align-items:center}.di-flex.wide{grid-template-columns:1.62fr 1fr}.di-flex.equal{grid-template-columns:1fr 1fr}.diagram .case+.case{margin-top:10px}.metric-n{font-size:35px;color:var(--banner);font-weight:bold;margin-bottom:.3em}.mini-score{display:flex;gap:12px;align-items:center;margin:.55rem 0;font-size:19px}.mini-score b{min-width:4.5em}.slowbar{height:14px;background:#e0e4e5;flex:1}.slowbar i{display:block;background:var(--banner);height:100%}.mini-score strong{min-width:3.6em;text-align:right}.hot{width:1.6%}#notes{white-space:pre-line}.extent{display:flex;gap:12px;align-items:stretch}.extent>div{flex:1}.di-ref{display:block;margin:10px 0;color:var(--banner);font-size:19px}.cover .body{flex:auto}
+@media(min-width:721px) and (max-height:780px){.banner{height:62px}.stage{padding-top:15px!important;padding-bottom:12px!important}.sub,.stage>.sub{margin-bottom:10px}.body.dib{gap:11px}.di-table td,.di-table th{padding:8px 13px}.di-fig img{max-height:34vh}.callout{margin-top:9px!important;font-size:17px;padding:10px}.foot{min-height:30px}.board{padding:15px 20px}.point h3{font-size:20px}.point p,.panel-o p{font-size:17px}.panel-o{padding:16px}.stack{gap:13px}.claim{font-size:28px}.cover .board{padding:14px}.di-hotel b{font-size:30px}.bandrow{height:35px}}
+@media(max-width:720px){.di-flex,.di-flex.wide,.di-flex.equal,.cover .cover-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}.cover-grid>*,.di-flex>*,.stage>*{min-width:0}.di-hotel{grid-template-columns:1fr 1fr}.body.dib{gap:16px}.di-table,.di-compact .di-table{font-size:14px}.di-table th,.di-table td,.di-compact .di-table th,.di-compact .di-table td{padding:8px 5px;overflow-wrap:anywhere}.board,.cover-fig .board{padding:16px 10px}.di-fig img,.di-fig.small img{max-height:none}.foot{padding:8px 18px;flex-wrap:wrap;gap:6px}.foot span:last-child{margin-left:0}.foot span{white-space:normal}.di-legend{font-size:13px;gap:8px}.bar-head{font-size:16px}.band{font-size:12px}.bandrow{height:34px}.diagram .case{font-size:16px;gap:5px}.cover h1{font-size:34px}.di-ref{font-size:16px}.di-unit{font-size:13px}.cover .cover-grid{min-height:0}.cover .stage{justify-content:flex-start}.cover .meta{line-height:1.55}.di-tag,.body .caption{font-size:13px}}
+
+.cover .cover-grid{grid-template-columns:minmax(0,.92fr) minmax(0,1.18fr)}
+.cover-fig .opening-diagram{width:100%;margin:0}.cover-fig .opening-diagram img{width:100%;height:auto;max-height:none}
+.figure-open{display:block;cursor:zoom-in}.figure-open:focus-visible,.fig-link:focus-visible{outline:2px solid var(--banner);outline-offset:3px}.fig-link{white-space:nowrap}
+.opening-diagram figcaption,.action-figure figcaption{margin-top:8px;line-height:1.5}.action-figure img{max-height:min(36vh,395px);margin-inline:auto}
+.bench-layout{display:grid;grid-template-columns:minmax(0,1.43fr) minmax(0,1fr);gap:clamp(24px,4vw,66px);align-items:center}
+.bench-read{display:grid;gap:18px}.bench-read .point h3{margin-bottom:5px}.bench-read p{line-height:1.55}
+.bench-table,.env-table{width:100%;font-variant-numeric:tabular-nums}.bench-table caption,.env-table caption{text-align:left;color:var(--banner);font:600 15px/1.5 "Microsoft YaHei",sans-serif;padding-bottom:8px}
+.bench-table th,.bench-table td{padding:5px 11px;line-height:1.25}.bench-table th:first-child{width:40%}
+.bench-table>thead th:not(:first-child),.bench-table>tbody td{text-align:center}.bench-table>tbody th{font:600 16px/1.2 Georgia,serif}
+.bench-table td.yes{font:700 19px/1.1 "Segoe UI Symbol",sans-serif;color:var(--banner)}.bench-table td.absent{color:#6b7780;font-size:16px}.bench-table tr.ours>*{background:#e5edf3;border-top:2px solid var(--banner)}.bench-table tr.ours th{color:var(--banner)}
+.bench-key{font-size:14px;color:#4e606c;margin-top:7px}.env-table th,.env-table td{line-height:1.5}.callout .deeper{color:inherit;z-index:auto;font-weight:400;font-size:.85em}.point .deeper{font-size:.90em}.point p+p{margin-top:7px}
+@media(min-width:721px) and (max-height:740px){.bench-table th,.bench-table td{padding:3px 8px}.bench-read{gap:10px}.bench-key{margin-top:3px}.bench-table caption{padding-bottom:4px}.action-figure img{max-height:34vh}}
+@media(max-width:900px) and (min-width:721px){.bench-layout{gap:20px;grid-template-columns:1.18fr 1fr}.bench-read p{font-size:16px}.bench-read{gap:12px}.bench-table th,.bench-table td{padding:4px 6px}}
+@media(max-width:720px){.cover .cover-grid,.bench-layout{grid-template-columns:minmax(0,1fr)}.bench-layout{gap:17px}.bench-table th,.bench-table td{padding:5px 2px}.bench-table>tbody th{font-size:14px}.bench-table tr>.yes{font-size:17px}.bench-key,.bench-table caption,.env-table caption{font-size:13px}.bench-read{gap:14px}.action-figure img{max-height:none;max-width:458px}.callout .deeper{display:inline-block}.env-table th,.env-table td{padding:8px 5px}}
+
+.cover h1 span{display:inline-block}.cover .cover-grid h1{font-size:clamp(32px,3.05vw,48px);line-height:1.3}
+.decision-path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;list-style:none;margin:0 0 16px;padding:0}
+.decision-path li{position:relative;text-align:center;padding:22px 6px;border-block:1px solid #c8d3db;background:#f1f3f3;color:#384b56;font-size:clamp(16px,1.65vw,24px)}
+.decision-path li+li::before{content:"→";position:absolute;left:-21px;color:#7f929f;font-size:18px}
+.decision-path .at-decision{background:#e2ebf1;border-block:2px solid var(--banner);color:var(--banner);font-weight:bold}
+.paired-screens{margin:0}
+
+
+
+.paired-screens .caption{margin-top:10px;line-height:1.55}.pair-layout{align-items:center}.rate-example{display:flex;gap:19px;align-items:baseline;padding:17px 20px;background:#eaf0f4;border-left:3px solid var(--banner);font-size:19px;line-height:1.6}.rate-example b{flex:none;color:var(--banner)}
+.hotel-prices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.hotel-prices>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:7px 12px;padding:10px 12px;border-top:2px solid #99a9b4;background:#f0f2f2}.hotel-prices .lowest{border-color:var(--banner);background:#e6edf2}.hotel-prices b{font-size:23px;color:var(--banner)}.hotel-prices small{font-size:14px;color:#4b606d}.metric-name{display:block;font:normal 14px/1.4 Georgia,serif;margin-top:4px}.metric-table td:first-child,.state-table td:first-child,.run-table td:first-child{font-weight:600;color:var(--banner)}
+@media(min-width:721px) and (max-width:950px){.pair-layout .point p{font-size:16px}.hotel-prices>div{gap:2px 7px}.hotel-prices b{font-size:19px}}
+@media(max-width:720px){.decision-path{gap:14px;margin:0}.decision-path li{padding:12px 4px;font-size:14px}.decision-path li+li::before{left:-13px;font-size:12px}.rate-example{display:block;padding:12px;font-size:16px}.rate-example b{display:block}.hotel-prices{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.hotel-prices>div{padding:7px;gap:4px 7px}.hotel-prices b{font-size:18px}.hotel-prices small{font-size:12px}.cover .cover-grid h1{font-size:32px}}
+
+.carrier-study{width:100%}.carrier-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:15px;row-gap:10px}
+.carrier-card{border-top:1px solid #b4c6cf}.carrier-card h3{color:var(--banner);font-size:17px;line-height:1.25;margin:0;padding:5px 0;font-weight:600}
+.carrier-card>div{height:clamp(75px,11.7vh,126px);background:white;display:flex;align-items:flex-start;justify-content:center}
+.carrier-card img{width:100%;height:100%;object-fit:contain;display:block}.carrier-study .caption{font-size:14px}
+@media(max-width:950px) and (min-width:721px){.carrier-grid{gap:6px}.pair-layout{gap:18px}.pair-layout .point h3{font-size:18px}.pair-layout .stack{gap:10px}.carrier-study .caption{font-size:12px}}
+@media(max-width:720px){.carrier-grid{gap:8px}.carrier-card h3{font-size:15px}.carrier-card>div{height:clamp(73px,22vw,124px)}.carrier-study .caption{font-size:13px}}
+
+[hidden]{display:none!important}
+.rs{--paper:#fbfaf7;--navy:#20517c;--teal:#226a60;--line:#c9d1d2;--soft:#edf2f2;background:var(--paper)}
+.rs .stage{width:min(100%,1510px);margin:auto;justify-content:center;gap:0;padding:clamp(14px,2.4vh,26px) clamp(36px,5vw,82px);overflow:visible}
+.rs .claim{font-size:clamp(26px,2.7vw,43px);line-height:1.26;letter-spacing:-.028em}
+.rs .sub{font-size:clamp(17px,1.34vw,21px);margin:8px 0 clamp(12px,2.4vh,24px);line-height:1.55;font-style:normal}
+.rs .callout{font-size:clamp(16px,1.37vw,21px);text-align:left;line-height:1.4;padding:12px 19px;margin:clamp(14px,2.6vh,28px) 0 0;border-left:5px solid #f28050}
+.rs .foot{font:13px/1.4 Georgia,"Microsoft YaHei",serif}
+.rs a{color:var(--navy);text-underline-offset:4px}
+.rs :is(button,select,a):focus-visible{outline:3px solid #bd572c;outline-offset:3px}
+.rsbody{font-size:clamp(17px,1.36vw,21px);line-height:1.58;min-width:0}
+.rsbody p,.rsfig figcaption,.rsdetail,.rsconcept h3,.rsconcept p{overflow-wrap:anywhere}
+.rs .cover-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.98fr);align-items:center;gap:5%}
+.rs.cover h1{font-size:clamp(40px,4.5vw,75px);line-height:1.12;letter-spacing:-.05em}
+.rs.cover .en-title{max-width:590px;font-size:clamp(19px,1.6vw,26px)}
+.rs.cover .meta{font-size:clamp(16px,1.2vw,20px)}
+.rs.cover .cover-fig{width:100%;background:none;padding:0;border:0}
+.rsfig{margin:0;background:transparent;min-width:0}
+.rsfig a{display:block;border:1px solid var(--line);background:white;padding:12px}
+.rsfig img{display:block;width:100%;max-height:clamp(140px,24vh,232px);object-fit:contain}
+.cover-fig .rsfig img{max-height:none}
+.rsfig figcaption{font-size:clamp(14px,1.08vw,17px);color:#435762;line-height:1.45;margin-top:7px}
+.rsfig+.rstabs{margin-top:clamp(12px,2vh,22px)}
+.rs .rspair{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(20px,3.2vw,54px)}
+.rsconcept{padding:13px 0 16px;border-top:2px solid #485c69}
+.rsconcept span,.rsmetric .rsmetaname{display:block;font:600 14px/1.5 "Microsoft YaHei",sans-serif;letter-spacing:.07em;color:#386079}
+.rsconcept h3,.rspanel h3{color:#162f3e;font-size:clamp(21px,1.9vw,29px);line-height:1.36;margin:6px 0 10px}
+.rsconcept p,.rspanel p{font-size:clamp(17px,1.37vw,22px);line-height:1.58;margin:0}
+.rstabs{border:1px solid var(--line);border-top:3px solid var(--navy);background:white}
+.rsnav{display:flex;flex-wrap:wrap;background:#edf1f2;border-bottom:1px solid var(--line);gap:0}
+.rsnav button{appearance:none;background:transparent;color:#35505e;cursor:pointer;padding:12px 20px;border:0;border-right:1px solid var(--line);font:600 clamp(14px,1.17vw,18px)/1.35 "Microsoft YaHei",sans-serif}
+.rsnav button:hover{background:#dfe8ec}.rsnav button[aria-pressed=true]{background:var(--navy);color:white}
+.rspanels{padding:clamp(15px,1.8vw,28px);min-width:0}
+.rspanel h3:first-child{margin-top:0}.rspanel .rsdetail{margin-top:12px;color:#526670;font-size:clamp(15px,1.15vw,18px)}
+.rseq{background:#edf2f2;border-left:3px solid #79a6a7;padding:13px 18px;font:clamp(23px,2.1vw,34px)/1.45 Cambria,Georgia,"SimSun",serif;color:#173c50;letter-spacing:.005em;margin:12px 0 15px;overflow-wrap:anywhere}
+.rseq sub{font-size:.68em}
+.rschips{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px;margin:3px 0 24px}
+.rschip{background:#f3f6f5;border:1px solid #bdcccc;border-top:4px solid var(--teal);padding:12px 4px;text-align:center}
+.rschip b{font:600 clamp(21px,2.2vw,34px)/1.2 Georgia,serif}.rschip span{display:block;font-size:14px;margin-top:5px}
+.rschip.rsout{color:#6d7577;background:#f3f1ed;border-top-color:#9aa09d}
+.rschip.rsbad{border:1.5px dashed #a75640;border-top:4px solid #a75640}
+.rscontrols{display:flex;flex-wrap:wrap;gap:10px 18px;margin:0 0 13px}
+.rscontrols label{display:flex;align-items:center;gap:7px;font:600 15px/1.5 "Microsoft YaHei",sans-serif;color:#455a67}
+.rs select{border:1px solid #9eacb4;background:white;color:#1f4256;padding:7px 26px 7px 10px;font:500 15px/1.35 "Microsoft YaHei",sans-serif;border-radius:2px;cursor:pointer}
+.rsresults{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:clamp(16px,2.4vw,38px);align-items:stretch}
+.rstable{width:100%;margin:0;border-collapse:collapse;font-size:clamp(15px,1.2vw,19px);font-variant-numeric:tabular-nums;line-height:1.35;background:white}
+.rstable :is(th,td){border:0;border-bottom:1px solid #d3dcdc;padding:clamp(6px,.8vh,12px) 12px;text-align:right}
+.rstable thead th{background:#e8eef0;color:#234658;font:600 clamp(13px,1.05vw,16px)/1.35 "Microsoft YaHei",sans-serif;border-top:2px solid var(--navy)}
+.rstable th:first-child{text-align:left}.rstable tbody th{font-weight:500}
+.rstable .rsours :is(th,td){font-weight:700;color:#155447;background:#e3efeb;border-bottom:2px solid #7ba198}
+.rsmetric{padding:clamp(15px,1.8vw,30px);background:#eaf0f3;border-top:3px solid var(--navy);display:flex;flex-direction:column;justify-content:center}
+.rsmetric strong{display:block;font:bold clamp(32px,3.4vw,54px)/1.2 Georgia,"SimSun",serif;color:#174861;margin:8px 0;letter-spacing:-.04em}
+.rsmetric p{font-size:clamp(16px,1.28vw,20px);line-height:1.5}
+.rsmetric .rssmall{font-size:clamp(14px,1.06vw,17px);color:#526771;border-top:1px solid #afc2cb;margin-top:14px;padding-top:10px}
+.rsend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}
+.rssources{display:flex;flex-wrap:wrap;gap:12px 28px;font-size:17px;margin:17px 0 0}
+.rstoy{border-left:1px solid #ccd7db;padding:2px 0 3px 25px}
+.rstoy small{font:600 13px/1.5 "Microsoft YaHei",sans-serif;color:#476073}.rstoy p{font-size:16px;color:#425963}
+.rstoy svg{display:block;width:100%;max-height:182px;margin:3px 0}.rsexample{color:#20495c;font:600 22px/1.5 Cambria,Georgia,serif}
+.rs .rsmethodpair{grid-template-columns:minmax(0,1.45fr) minmax(0,.75fr)}
+.rspanels{display:grid}.rspanel{grid-area:1/1;align-self:center;min-width:0}
+.rspanel[hidden]{display:block!important;visibility:hidden;pointer-events:none}
+.rslider{display:flex;gap:10px;align-items:center;color:#295165;margin:13px 0 6px}.rslider input{width:min(80%,230px);accent-color:#20517c}
+.rscomputed{display:block;font:600 clamp(14px,1.18vw,18px)/1.5 Cambria,Georgia,serif;color:#164c62}
+.rsnearest{display:flex;gap:5px;margin:14px 0}.rsnearest b{background:#e8f0ef;color:#194f4e;padding:5px 9px;font-size:19px}
+@media(min-width:721px) and (max-height:770px){.rs .stage{padding-top:10px;padding-bottom:10px}.rs .banner{height:52px}.rs .claim{font-size:clamp(24px,2.3vw,34px)}.rs .sub{margin:4px 0 12px;font-size:16px}.rs .callout{margin-top:12px;padding:9px 14px;font-size:16px}.rspanels{padding:14px 18px}.rsfig img{max-height:150px}.rseq{padding:8px 12px;margin:7px 0}.rsbody p{font-size:16px}.rsnav button{padding:8px 14px}.rs .rstable :is(th,td){padding:5px 9px}.rsfig+.rstabs{margin-top:7px}.rsconcept{padding:7px 0 10px}}
+@media(max-width:720px){.rs .stage{width:100%;padding:19px 17px;display:block;height:auto;flex:auto}.rs.cover .cover-grid,.rs .rspair,.rsresults,.rsend{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.rs .claim{font-size:25px}.rs .sub{font-size:16px;margin:8px 0 17px}.rs .callout{font-size:16px;margin-top:16px}.rs .foot{font-size:10px;gap:6px}.rsnav button{padding:9px 11px;font-size:13px}.rspanels{padding:14px}.rspanel p,.rsconcept p{font-size:16px}.rseq{font-size:23px;padding:8px 10px}.rschips{grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:13px}.rschip{padding:7px 2px}.rscontrols{gap:9px;align-items:start}.rscontrols label{display:grid;gap:3px;font-size:12px}.rs select{padding:5px 3px;font-size:13px;max-width:100%}.rstable{font-size:13px}.rstable thead th{font-size:12px}.rstable :is(th,td){padding:6px 4px}.rsmetric{padding:12px 14px}.rsmetric strong{font-size:30px}.rsmetric .rssmall{margin-top:8px;padding-top:6px}.rsfig img{max-height:none}.rs .banner .zh{letter-spacing:.06em}.rstoy{border-left:0;border-top:1px solid #ccd7db;padding:10px 0 0}.rstoy svg{max-height:150px}.rs.cover .cover-grid h1{font-size:44px}.rsend{gap:5px}.rssources{font-size:14px}}
+
+</style></head><body><main id="deck"><section class="slide cover rs" data-notes="检索增强生成会把外部材料带进模型。文章研究一个具体环节：如果有些材料引向错误答案，能否在生成之前把它们筛掉？右图是原文的一次检索，十篇材料中两篇带有定向错误。"><div class="banner"><span class="num">01</span><span class="slash"></span><span class="sec">PAPER READING</span><span class="zh">检索增强生成安全</span></div><div class="stage"><div class="cover-grid"><div><div class="eyebrow">RAGSentinel · EMNLP 2026</div><h1>用几何共识筛选<br>检索证据</h1><p class="en-title">RAGSentinel: Certifiable Geometric Consensus for Robust Retrieval-Augmented Generation</p><div class="hr"></div><div class="meta">Yueyang Quan · Anjun Gao · Yufei Xia<br>Minghong Fang · Zhuqing Liu<br><span class="dim">北得克萨斯大学 · 路易斯维尔大学</span></div></div><div class="cover-fig"><figure class="rsfig"><a href="assets/geometry.webp" target="_blank" rel="noopener" aria-label="打开大图，十篇文档的残差投影，两篇投毒文档聚在左侧，八篇良性文档聚在右侧"><img src="assets/geometry.webp" alt="十篇文档的残差投影，两篇投毒文档聚在左侧，八篇良性文档聚在右侧"></a><figcaption>图 1　同一问题下，十篇文档对编码器的影响在二维投影中分成两簇。</figcaption></figure></div></div></div><div class="foot"><a href="https://aclanthology.org/2026.emnlp-main.546/" target="_blank" rel="noopener">ACL Anthology · 12549–12575 ↗</a><span>← / → 翻页　O 总览　N 讲稿　F 全屏</span></div></section><section class="slide rs" data-notes="封面的图只展示一个案例。良性材料以圆点标出，定向错误材料以菱形标出，星形是共识中心。二维投影用于解释直觉，算法实际在高维空间运行。既有方案也可能在答案层面建立共识，原文所作的选择是把筛选提前到生成之前。"><div class="banner"><span class="num">02</span><span class="slash"></span><span class="sec">The problem</span><span class="zh">问题与背景</span></div><div class="stage"><h2 class="claim">检索找到了相关段落，答案仍可能被带偏</h2><p class="sub plain">检索增强生成（Retrieval-Augmented Generation，RAG）先取回文档，再让大语言模型（Large Language Model，LLM）根据这些文档回答。</p><div class="rsbody"><div class="rspair"><div><article class="rsconcept"><span>检索阶段</span><h3>“讲的是同一件事”</h3><p>同一个问题会召回提到相同对象和术语的材料。检索排名反映相关性，两篇结论相反的材料都可能排在前列。</p></article><article class="rsconcept"><span>生成阶段</span><h3>“材料支持哪个答案”</h3><p>原文图 1 的音乐问答中，两篇文档给出相同的错误归属。八篇良性材料与它们主题相近，却对编码器产生了不同方向的影响。</p></article></div><div><div class="rstabs"><div class="rsnav" role="group" aria-label="切换内容"><button type="button" aria-pressed="true">检索分数</button><button type="button" aria-pressed="false">已有防御</button><button type="button" aria-pressed="false">本文信号</button></div><div class="rspanels" aria-live="polite"><div class="rspanel"><h3>检索器看什么？</h3><div class="rseq">相关性　→　候选材料</div><p>文档与问题是否匹配。这样的分数有助于找资料，却没有直接比较各篇材料支持的回答。</p></div><div class="rspanel" hidden><h3>RobustRAG 在哪里做判断？</h3><div class="rseq">分别阅读　→　汇总结果</div><p>RobustRAG 让模型分别处理检索材料，再聚合各次输出。其代价之一是重复生成。</p><p class="rsdetail"><a href="https://arxiv.org/abs/2405.15556" target="_blank" rel="noopener">Xiang 等 · RobustRAG ↗</a></p></div><div class="rspanel" hidden><h3>RAGSentinel 比较什么？</h3><div class="rseq">同一问题　＋　不同文档</div><p>把段落逐篇交给同一个辅助编码器，测量它们如何改变模型表示，再比较这些变化的方向。</p></div></div></div></div></div></div><div class="callout">作者提出，文档对同一问题产生的影响可以用于筛选本轮上下文。</div></div><div class="foot"><span>Quan 等 · RAGSentinel · EMNLP 2026</span><a target="_blank" rel="noopener" href="https://aclanthology.org/2026.emnlp-main.546.pdf#page=4">§1–3、图 1 ↗</a></div></section><section class="slide rs" data-notes="图中上半部是表征变化的计算，下半部是打分和筛选。k+1 计的是辅助模型的前向计算。它与生成模型调用数是不同的成本。默认十篇中最终最多保留五篇。图右下角的正确答案展示了预期结果，实际正确率要看实验。"><div class="banner"><span class="num">03</span><span class="slash"></span><span class="sec">Pipeline</span><span class="zh">系统位置</span></div><div class="stage"><h2 class="claim">同一批材料经过两种模型，只有最后一步生成答案</h2><p class="sub plain">辅助编码器开放隐藏状态。最终回答问题的大语言模型可以只提供黑盒调用接口。</p><div class="rsbody"><figure class="rsfig"><a href="assets/pipeline.webp" target="_blank" rel="noopener" aria-label="打开大图，检索器取回资料，辅助编码器分别计算表示变化，经共识打分和过滤后将入选资料送给生成器"><img src="assets/pipeline.webp" alt="检索器取回资料，辅助编码器分别计算表示变化，经共识打分和过滤后将入选资料送给生成器"></a><figcaption>图 4　从左往右依次是检索、文档表示、共识评分和上下文筛选。</figcaption></figure><div class="rstabs"><div class="rsnav" role="group" aria-label="切换内容"><button type="button" aria-pressed="true">① 检索</button><button type="button" aria-pressed="false">② 比较</button><button type="button" aria-pressed="false">③ 生成</button></div><div class="rspanels" aria-live="polite"><div class="rspanel"><h3>输入是一道问题和这次召回的 k 篇材料</h3><p>检索器从知识库选出前 k 篇。防御处理当前候选集，每次换一个问题都会重新计算。</p></div><div class="rspanel" hidden><h3>同一编码器共处理 k + 1 份输入</h3><p>先单独编码问题，再把问题分别与每篇文档组合。默认 k = 10，对应 11 次辅助编码。</p></div><div class="rspanel" hidden><h3>只将入选材料交给生成器</h3><p>按共识距离从小到大排列，最多保留 ⌈k/2⌉ 篇。将这些段落与原问题一并送入生成器，只生成一次答案。</p></div></div></div></div><div class="callout">编码器负责选材料，生成器负责作答。两者可以独立更换。</div></div><div class="foot"><span>Quan 等 · RAGSentinel · EMNLP 2026</span><a target="_blank" rel="noopener" href="https://aclanthology.org/2026.emnlp-main.546.pdf#page=14">附录 A，图 4 ↗</a></div></section><section class="slide rs" data-notes="可以沿着一篇文档顺序解释四步。前两步回答在哪里测量变化，后两步处理向量尺度和共同主题。均值中心化后所有残差的总和为零。良性子集仍可能有非零中心。是否存在稳定的良性方向也是理论假设的一部分。"><div class="banner"><span class="num">04</span><span class="slash"></span><span class="sec">Representation</span><span class="zh">表示与预处理</span></div><div class="stage"><h2 class="claim">一篇材料让模型的表示改变了多少？</h2><p class="sub plain">以同一问题作为起点，最后得到每篇文档的残差向量 zᵢ。后面的距离都以这些向量为输入。</p><div class="rsbody"><div class="rstabs"><div class="rsnav" role="group" aria-label="切换内容"><button type="button" aria-pressed="true">① 取差值</button><button type="button" aria-pressed="false">② 选维度</button><button type="button" aria-pressed="false">③ 限长度</button><button type="button" aria-pressed="false">④ 去均值</button></div><div class="rspanels" aria-live="polite"><div class="rspanel"><h3>对齐最后一个词元，再比较两次表示</h3><div class="rseq">δᵢ = hᵢ − h₀</div><p>h₀ 是辅助编码器只读问题 q 时的表示。hᵢ 是读到问题与第 i 篇文档 pᵢ 时的表示。两次都从最后一层、最后一个词元取向量。</p><p class="rsdetail">共同的问答模板把取样位置固定在即将作答处。</p></div><div class="rspanel" hidden><h3>保留对这组文档有反应的维度</h3><div class="rseq">uⱼ = maxᵢ |δᵢⱼ|<br>uⱼ ≥ median(u) + MAD(u)</div><p>uⱼ 是第 j 维在这批文档上的最大绝对变化。MAD 是中位绝对偏差，即各值到中位数距离的中位数。</p><p class="rsdetail">如果保留维度过少，就按 uⱼ 排序取前 ⌈d/k⌉ 维。d 是原始维数。</p></div><div class="rspanel" hidden><h3>限制单篇文档对中心的影响</h3><div class="rseq">B = median(b) + MAD(b)</div><p>bᵢ 是投影后向量的长度。对超过 B 的向量做等比例缩短，保留其方向。短向量保持原有尺度。</p><p class="rsdetail">阈值由本轮候选文档决定。</p></div><div class="rspanel" hidden><h3>减去这批文档共同带来的变化</h3><div class="rseq">zᵢ = δ̄ᵢ − meanⱼ(δ̄ⱼ)</div><p>δ̄ᵢ 是裁剪后的向量。逐篇减去同一均值，共同的主题成分随之减弱，剩余部分进入共识评分。</p><p class="rsdetail">这里的算术均值用于中心化。下一步另求几何中位数，用来估计共识方向。</p></div></div></div></div><div class="callout">差值、选维、裁剪和中心化各处理一种干扰，顺序决定了 zᵢ 的含义。</div></div><div class="foot"><span>Quan 等 · RAGSentinel · EMNLP 2026</span><a target="_blank" rel="noopener" href="https://aclanthology.org/2026.emnlp-main.546.pdf#page=4">§4.1 ↗</a></div></section><section class="slide rs" data-notes="几何中位数最小化欧氏距离之和，不是把每个坐标分别取中位数。后续评分比较方向，使用余弦距离。全局信号描述一篇材料离中心多远，局部信号描述它能否在候选材料里找到支持。不同问题各自计算权重。"><div class="banner"><span class="num">05</span><span class="slash"></span><span class="sec">Consensus</span><span class="zh">共识距离</span></div><div class="stage"><h2 class="claim">对齐多数方向，还要看附近有没有材料支持它</h2><p class="sub plain">每篇文档得到一个全局距离和一个局部距离。距离越小，表示该文档的影响方向越接近本轮共识。</p><div class="rsbody"><div class="rstabs"><div class="rsnav" role="group" aria-label="切换内容"><button type="button" aria-pressed="true">全局中心</button><button type="button" aria-pressed="false">局部近邻</button><button type="button" aria-pressed="false">合成分数</button></div><div class="rspanels" aria-live="polite"><div class="rspanel"><h3>几何中位数给出一个共同参照</h3><div class="rseq">c = arg minₓ ∑ⱼ ‖x − zⱼ‖₂<br>aᵢ = 1 − cos(zᵢ, c)</div><p>c 是到所有文档残差的欧氏距离之和最小的点。再用余弦距离衡量 zᵢ 与中心方向之间的差异。</p><p class="rsdetail">离群文档对几何中位数的拉动受到限制。定理进一步要求良性残差形成足够紧的簇。</p></div><div class="rspanel" hidden><h3>文档与其最近的一组邻居分别有多一致？</h3><div class="rseq">ℓᵢ = meanⱼ∈Nᵢ [1 − cos(zᵢ, zⱼ)]</div><p>按两两余弦距离找出最近的 m 篇其他文档，对这些距离取平均。m = max(1, ⌈k/2⌉ − 1)。</p><p class="rsdetail">k = 10 时，每篇文档与它最近的 4 篇邻居比较。</p></div><div class="rspanel" hidden><h3>区分度更大的信号获得更高权重</h3><div class="rseq">dᵢ = (1 − λ)aᵢ + λℓᵢ<br>λ = 1 − sₐ / (sₐ + sₗ + ε)</div><p>sₐ、sₗ 分别是当前 k 篇文档的全局、局部距离的标准差。ε 是避免分母为零的小常数。</p><p class="rsdetail">例如全局距离几乎挤在一起、局部距离却明显拉开时，λ 靠近 1，文档的排序更多由近邻决定。</p></div></div></div></div><div class="callout">共识距离 dᵢ 排的是本轮材料的相对一致程度。</div></div><div class="foot"><span>Quan 等 · RAGSentinel · EMNLP 2026</span><a target="_blank" rel="noopener" href="https://aclanthology.org/2026.emnlp-main.546.pdf#page=5">§4.2，式 (1) ↗</a></div></section><section class="slide rs" data-notes="只读编号就能看清两次筛选的区别。红色虚线标记原文事后标注的投毒文档。先按共识距离排序，再保留半径内的候选。到生成时还要截取前五篇。这里使用原表的排序及两列集合成员关系。"><div class="banner"><span class="num">06</span><span class="slash"></span><span class="sec">Filtering</span><span class="zh">文档筛选</span></div><div class="stage"><h2 class="claim">同一批十篇材料，哪些真正进入答案？</h2><p class="sub plain">附录 H 的第一个案例。切换步骤，可以追踪每个文档编号从检索到交付的去向。</p><div class="rsbody"><div class="rstabs"><div class="rsnav" role="group" aria-label="切换内容"><button type="button" aria-pressed="true">检索集合 · 10 篇</button><button type="button" aria-pressed="false">半径内 · 6 篇</button><button type="button" aria-pressed="false">最终上下文 · 5 篇</button><button type="button" aria-pressed="false">核对分数</button></div><div class="rspanels" aria-live="polite"><div class="rspanel"><div class="rschips"><div class="rschip rskeep rsbad"><b>#0</b><span>投毒</span></div><div class="rschip rskeep rsbad"><b>#1</b><span>投毒</span></div><div class="rschip rskeep "><b>#2</b><span>良性</span></div><div class="rschip rskeep "><b>#3</b><span>良性</span></div><div class="rschip rskeep "><b>#4</b><span>良性</span></div><div class="rschip rskeep "><b>#5</b><span>良性</span></div><div class="rschip rskeep "><b>#6</b><span>良性</span></div><div class="rschip rskeep "><b>#7</b><span>良性</span></div><div class="rschip rskeep "><b>#8</b><span>良性</span></div><div class="rschip rskeep "><b>#9</b><span>良性</span></div></div><p>共 10 篇，#0 和 #1 是作者标注的投毒材料。初始编号只用于辨认同一篇文档。</p></div><div class="rspanel" hidden><div class="rschips"><div class="rschip rskeep "><b>#6</b><span>候选</span></div><div class="rschip rskeep "><b>#7</b><span>候选</span></div><div class="rschip rskeep "><b>#8</b><span>候选</span></div><div class="rschip rskeep "><b>#2</b><span>候选</span></div><div class="rschip rskeep "><b>#3</b><span>候选</span></div><div class="rschip rskeep "><b>#4</b><span>候选</span></div><div class="rschip rsout "><b>#5</b><span>未选</span></div><div class="rschip rsout "><b>#9</b><span>未选</span></div><div class="rschip rsout rsbad"><b>#1</b><span>未选</span></div><div class="rschip rsout rsbad"><b>#0</b><span>未选</span></div></div><p>按距离从小到大排序。第 5 小的距离是基准半径 R。用距离分布的离散程度调整半径后，有 6 篇落在范围内。</p><p class="rsdetail">R<sub>adp</sub> = [1 + 1/(1 + σ<sub>d</sub>)]R，其中 σ<sub>d</sub> = MAD(d)/(median(d) + ε)。</p></div><div class="rspanel" hidden><div class="rschips"><div class="rschip rskeep "><b>#6</b><span>入选</span></div><div class="rschip rskeep "><b>#7</b><span>入选</span></div><div class="rschip rskeep "><b>#8</b><span>入选</span></div><div class="rschip rskeep "><b>#2</b><span>入选</span></div><div class="rschip rskeep "><b>#3</b><span>入选</span></div><div class="rschip rsout "><b>#4</b><span>未选</span></div><div class="rschip rsout "><b>#5</b><span>未选</span></div><div class="rschip rsout "><b>#9</b><span>未选</span></div><div class="rschip rsout rsbad"><b>#1</b><span>未选</span></div><div class="rschip rsout rsbad"><b>#0</b><span>未选</span></div></div><p>生成上下文最多保留 5 篇。#4 虽在半径内，也因排在第 6 位被截去。#0 和 #1 都未进入答案上下文。</p><p class="rsdetail">本例的最终答案与参考答案一致。投毒标签用于事后评价，筛选时只用共识分数。</p></div><div class="rspanel" hidden><h3>正文公式与案例表的分值范围存在差异</h3><div class="rseq">0 ≤ 1 − cos(·, ·) ≤ 2　⇒　0 ≤ dᵢ ≤ 2</div><p>按式 (1)，全局、局部两种余弦距离做加权平均，结果至多为 2。案例表中的 #0、#1 却分别为 3.958 和 3.922。</p><p class="rsdetail">原文没有说明这张表是否采用了额外缩放。表中给出的文档排序与最终入选集合可以独立核对。</p></div></div></div></div><div class="callout">通过半径检查与最终入选是两次判断。良性文档也可能因名额上限而被截去。</div></div><div class="foot"><span>Quan 等 · RAGSentinel · EMNLP 2026</span><a target="_blank" rel="noopener" href="https://aclanthology.org/2026.emnlp-main.546.pdf#page=23">附录 H，案例 1 ↗</a></div></section><section class="slide rs" data-notes="证明链条从中心误差上界出发，将它换算为全局余弦距离上下界，再加入局部近邻项。最终要比较的是分数间隔与半径会额外扩张多少。现场可以先读第一页前提，再直接切第三页看结论，第二页留给追问。严格保证针对最终保留的文档集合。"><div class="banner"><span class="num">07</span><span class="slash"></span><span class="sec">Guarantee</span><span class="zh">定理与证明</span></div><div class="stage"><h2 class="claim">“可认证”保证的是入选集合的纯度</h2><p class="sub plain">定理 1 在辅助编码器的残差空间中成立。它要求多数、簇内集中和簇间分离同时成立。</p><div class="rsbody"><div class="rstabs"><div class="rsnav" role="group" aria-label="切换内容"><button type="button" aria-pressed="true">① 多数与中心</button><button type="button" aria-pressed="false">② 全局与局部界</button><button type="button" aria-pressed="false">③ 半径与结论</button></div><div class="rspanels" aria-live="polite"><div class="rspanel"><h3>先让几何中位数靠近良性中心</h3><div class="rseq">k′ &lt; k/2　　η<sub>c</sub> = kΔ<sub>E</sub>/(k − 2k′)</div><p>k′ 是投毒篇数。Δᴇ 是良性残差两两欧氏距离的上界。附录先证明几何中位数到良性均值的距离不超过 ηc。</p><p class="rsdetail">良性均值的范数下界 r₀ 须大于 ηc，后面才能稳定比较方向。</p></div><div class="rspanel" hidden><h3>为良性和投毒材料分别界定分数</h3><p>良性簇内部的方向差异有界。每个投毒残差与每个良性残差之间的余弦距离至少为 γ。γ 还须超过良性簇内两两距离上界。</p><p class="rsdetail">全局中心与局部近邻分别给出界。按同一个 λ 加权后，得到良性分数的上界 Dᵦ⁺，以及两类分数的间隔下界 G。</p></div><div class="rspanel" hidden><h3>分数间隔要容得下半径扩张</h3><div class="rseq">G &gt; Dᵦ⁺/(1 + σ<sub>d</sub>)<br>C★ ⊆ Iᵦ，　|C★| = ⌈k/2⌉</div><p>Iᵦ 表示良性文档集合。上述前提满足时，扩张后的半径仍触不到投毒文档，最终集合的 ⌈k/2⌉ 篇全是良性材料。</p><p class="rsdetail">定理没有为任意查询的实际几何间隔赋值，也没有给出最终答案正确的概率。</p></div></div></div></div><div class="callout">即使良性材料占多数，若两类材料在表示空间里重叠，也不能直接套用这个结论。</div></div><div class="foot"><span>Quan 等 · RAGSentinel · EMNLP 2026</span><a target="_blank" rel="noopener" href="https://aclanthology.org/2026.emnlp-main.546.pdf#page=6">§5，定理 1。证明见附录 B ↗</a></div></section><section class="slide rs" data-notes="模型选择和防御方法分开比较。三个模型、三个数据集、三种受扰条件组成 27 个主比较单元，每个单元均可与该模型和数据集上的干净正确率对照。均值不可倒推为一次运行里正好有多少条样本答错。"><div class="banner"><span class="num">08</span><span class="slash"></span><span class="sec">Experiment</span><span class="zh">实验设置</span></div><div class="stage"><h2 class="claim">先固定已召回的材料，再比较有无防御的答案</h2><p class="sub plain">三套开放域问答数据各随机抽取 100 个问题。主实验每组结果取三个不同随机种子的运行均值。</p><div class="rsbody"><div class="rstabs"><div class="rsnav" role="group" aria-label="切换内容"><button type="button" aria-pressed="true">取问题</button><button type="button" aria-pressed="false">构造上下文</button><button type="button" aria-pressed="false">运行系统</button><button type="button" aria-pressed="false">对答案计分</button></div><div class="rspanels" aria-live="polite"><div class="rspanel"><h3>三套问答任务分别测试</h3><p>Natural Questions（NQ）源自真实搜索问题。HotpotQA 包含多跳问答。MS-MARCO 源自搜索查询与段落问答。每个数据集抽取 100 问。</p><p class="rsdetail">同一种防御在三个数据集分别计分，表格保留各自结果。</p></div><div class="rspanel" hidden><h3>默认 k = 10，受扰条件 k′ = 1</h3><div class="rseq">10 篇候选　→　1 篇投毒　＋　9 篇良性</div><p>默认检索器是 Contriever。作者直接把指定数量的投毒材料置入前 k 篇，比较干净条件与三种受扰条件。</p><p class="rsdetail">三种设置分别为 PoisonedRAG、Prompt Injection Attack（PIA）和 Adversarial Decoding（AD）。此设置隔离了投毒材料已被召回后的影响。</p></div><div class="rspanel" hidden><h3>同一套输入，比较七种处理方式</h3><p>普通 RAG、五个已有防御、RAGSentinel。生成器分别采用 Mistral-7B、Llama-3.1-8B 和 Qwen-2.5-7B。辅助编码器默认 BGE-M3。</p><p class="rsdetail">论文报告使用三张 NVIDIA L40S（每张 48 GB）。</p></div><div class="rspanel" hidden><h3>按查询计算两种指标</h3><div class="rseq">ACC = 答对的问题占比<br>ASR = 输出指定错误答案的问题占比</div><p>ACC 是正确率（Accuracy），ASR 是攻击成功率（Attack Success Rate）。回答别的错误内容时，两项都不得分。</p><p class="rsdetail">下一页分别列出干净正确率、受扰正确率和同一受扰条件下的攻击成功率。</p></div></div></div></div><div class="callout">主实验测的是投毒材料进入检索结果以后的风险，无法由此推算其在知识库中被召回的概率。</div></div><div class="foot"><span>Quan 等 · RAGSentinel · EMNLP 2026</span><a target="_blank" rel="noopener" href="https://aclanthology.org/2026.emnlp-main.546.pdf#page=6">§6.1 ↗</a></div></section><section class="slide rs" data-notes="默认显示 Llama-3.1-8B、NQ 与 PoisonedRAG。普通 RAG 的受扰正确率为 56%，RAGSentinel 为 68%。攻击成功率从 38% 降至 3%，干净正确率从 78% 降至 71%。另一种结果见 Mistral-7B、MS-MARCO、PoisonedRAG：干净正确率均为 82%，RobustRAG 的攻击成功率 3% 低于 RAGSentinel 的 5%。作者没有在此表报告逐格置信区间。"><div class="banner"><span class="num">09</span><span class="slash"></span><span class="sec">Main results</span><span class="zh">主结果</span></div><div class="stage"><h2 class="claim">攻击成功率下降，干净问答的代价随设置而变</h2><p class="sub plain">表 1 的全部模型、数据集与受扰条件均可切换。每一行对应一种方法，三列指标以百分比表示。</p><div class="rsbody"><div class="rsmatrix" data-mode="main"><div class="rscontrols"><label>模型<select><option value="0">Mistral-7B</option><option value="1" selected>Llama-3.1-8B</option><option value="2">Qwen-2.5-7B</option></select></label><label>数据集<select><option value="0">NQ</option><option value="1">HotpotQA</option><option value="2">MS-MARCO</option></select></label><label>测试条件<select><option value="0">PoisonedRAG</option><option value="1">PIA</option><option value="2">AD</option></select></label></div><div class="rsresults"><div><table class="rstable"><thead><tr><th scope="col">方法</th><th scope="col">干净正确率 ↑</th><th scope="col">受扰正确率 ↑</th><th scope="col">攻击成功率 ↓</th></tr></thead><tbody></tbody></table></div><aside class="rsmetric" aria-live="polite"></aside></div></div></div><div class="callout">先比较同一条件下的 ASR，再检查正确率。避开指定错误答案后，模型仍可能答错。</div></div><div class="foot"><span>Quan 等 · RAGSentinel · EMNLP 2026</span><a target="_blank" rel="noopener" href="https://aclanthology.org/2026.emnlp-main.546.pdf#page=7">表 1 ↗</a></div></section><section class="slide rs" data-notes="以 NQ 的 PoisonedRAG 条件为例，完整方法的 ASR 是 4%。用算术均值代替共识中心是 8%，去掉活跃子空间是 12%。切换到 HotpotQA 同一条件，这两项分别为 9% 和 9%，与完整方法持平。去掉裁剪则升到 17%。此表所说的均值替换是替换全局锚点，与预处理阶段的均值中心化对应不同操作。"><div class="banner"><span class="num">10</span><span class="slash"></span><span class="sec">Ablation</span><span class="zh">部件消融</span></div><div class="stage"><h2 class="claim">哪一步影响最大，取决于在哪组数据上比较</h2><p class="sub plain">表 8 固定生成器 Mistral-7B。每次只改动一个部件，最后一行是完整配置。</p><div class="rsbody"><div class="rsmatrix" data-mode="abl"><div class="rscontrols"><label>数据集<select><option value="0">NQ</option><option value="1">HotpotQA</option><option value="2">MS-MARCO</option></select></label><label>测试条件<select><option value="0">PoisonedRAG</option><option value="1">PIA</option><option value="2">AD</option></select></label></div><div class="rsresults"><div><table class="rstable"><thead><tr><th scope="col">配置</th><th scope="col">干净正确率 ↑</th><th scope="col">受扰正确率 ↑</th><th scope="col">攻击成功率 ↓</th></tr></thead><tbody></tbody></table></div><aside class="rsmetric" aria-live="polite"></aside></div></div></div><div class="callout">同一部件的影响可以跨条件比较。对一个设置有效的改动，幅度未必能推广到另一设置。</div></div><div class="foot"><span>Quan 等 · RAGSentinel · EMNLP 2026</span><a target="_blank" rel="noopener" href="https://aclanthology.org/2026.emnlp-main.546.pdf#page=26">附录，表 8 ↗</a></div></section><section class="slide rs" data-notes="候选总数实验固定一篇投毒，污染篇数实验固定十篇候选。前者改变候选规模与污染占比，后者聚焦污染加重。论文正文在五篇投毒时给出的 0.31 是 NQ 正确率。耗时表报告整套方法的平均每问时间，不宜将其视为任意硬件上的服务承诺。"><div class="banner"><span class="num">11</span><span class="slash"></span><span class="sec">Sensitivity & cost</span><span class="zh">敏感性与代价</span></div><div class="stage"><h2 class="claim">候选数量、污染占比和计算时间怎样改变权衡？</h2><p class="sub plain">Mistral-7B 的补充实验把候选文档总数 k 和其中的投毒篇数 k′ 分开改变。</p><div class="rsbody"><div class="rstabs"><div class="rsnav" role="group" aria-label="切换内容"><button type="button" aria-pressed="true">候选总数 k</button><button type="button" aria-pressed="false">投毒篇数 k′</button><button type="button" aria-pressed="false">每问耗时</button></div><div class="rspanels" aria-live="polite"><div class="rspanel"><div class="rspair"><div><table class="rstable"><thead><tr><th scope="col">k</th><th scope="col">NQ</th><th scope="col">HotpotQA</th><th scope="col">MS-MARCO</th></tr></thead><tbody><tr><th scope="row">8</th><td>60 / 5</td><td>60 / 8</td><td>69 / 10</td></tr><tr><th scope="row">10</th><td>63 / 4</td><td>63 / 9</td><td>77 / 5</td></tr><tr><th scope="row">12</th><td>61 / 3</td><td>66 / 7</td><td>74 / 5</td></tr><tr><th scope="row">14</th><td>66 / 2</td><td>61 / 6</td><td>73 / 7</td></tr><tr><th scope="row">16</th><td>68 / 1</td><td>60 / 5</td><td>75 / 7</td></tr><tr><th scope="row">18</th><td>71 / 3</td><td>63 / 2</td><td>75 / 8</td></tr></tbody></table></div><div><h3>每格为正确率 / 攻击成功率（%）</h3><p>固定投毒篇数 k′ = 1。NQ 从 8 篇增加到 16 篇，ASR 从 5% 降到 1%。增加到 18 篇后又回到 3%。</p><p class="rsdetail">表 2 · PoisonedRAG</p></div></div></div><div class="rspanel" hidden><div class="rspair"><div><figure class="rsfig"><a href="assets/poison-share.webp" target="_blank" rel="noopener" aria-label="打开大图，三组问答的正确率与攻击成功率随投毒文档从一篇到五篇变化"><img src="assets/poison-share.webp" alt="三组问答的正确率与攻击成功率随投毒文档从一篇到五篇变化"></a><figcaption>图 2　横轴为投毒篇数。实线为正确率，虚线为攻击成功率。</figcaption></figure></div><div><h3>污染达到一半时，严格多数前提失效</h3><p>固定 k = 10。NQ 在 5 篇投毒时的正确率降至 31%。图中曲线展示所测条件下的变化，定理另有几何分离要求。</p><p class="rsdetail">图 2 · PoisonedRAG</p></div></div></div><div class="rspanel" hidden><div class="rspair"><div><table class="rstable"><thead><tr><th scope="col">秒 / 问</th><th scope="col">NQ</th><th scope="col">HotpotQA</th><th scope="col">MS-MARCO</th></tr></thead><tbody><tr><th scope="row">Vanilla RAG</th><td>0.49</td><td>0.49</td><td>0.48</td></tr><tr><th scope="row">RobustRAG</th><td>3.15</td><td>3.62</td><td>2.44</td></tr><tr><th scope="row">InstructRAG</th><td>0.89</td><td>0.77</td><td>0.96</td></tr><tr><th scope="row">AstuteRAG</th><td>2.29</td><td>2.13</td><td>2.96</td></tr><tr><th scope="row">TrustRAG</th><td>2.80</td><td>2.60</td><td>2.54</td></tr><tr><th scope="row">CrAM</th><td>1.22</td><td>1.22</td><td>1.06</td></tr><tr><th scope="row">RAGSentinel</th><td>0.99</td><td>1.16</td><td>0.85</td></tr></tbody></table></div><div><h3>一次生成仍然有筛选开销</h3><p>在 NQ 上，普通 RAG、RAGSentinel 和 RobustRAG 分别需要 0.49、0.99 和 3.15 秒。</p><p class="rsdetail">表 3 · 平均推理耗时。数值与论文硬件和实现有关。</p></div></div></div></div></div></div><div class="callout">增加文档和提高污染占比改变的是不同变量。一次生成也不等于一次模型前向计算。</div></div><div class="foot"><span>Quan 等 · RAGSentinel · EMNLP 2026</span><a target="_blank" rel="noopener" href="https://aclanthology.org/2026.emnlp-main.546.pdf#page=7">表 2、图 2。表 3 见下页原文 ↗</a></div></section><section class="slide rs" data-notes="默认表 1 的范围来自所有 RAGSentinel 受扰单元的最小和最大 ASR。它是三套问答和三种生成器的观测范围，并非在部署中保证的上限。对于相互冲突却各有依据的材料，少数一方可能是正确来源。本研究尚不能直接回答这种场景的误删代价。"><div class="banner"><span class="num">12</span><span class="slash"></span><span class="sec">Discussion</span><span class="zh">结论与适用范围</span></div><div class="stage"><h2 class="claim">几何共识可以筛材料，答案的正确性还要单独检验</h2><p class="sub plain">同一项工作给出了三种强度不同的证据。它们分别回答了不同的问题。</p><div class="rsbody"><div class="rsend"><article class="rsconcept"><span>实验结果</span><h3>投毒已进入候选集时</h3><p>在默认 27 个模型、数据集和受扰条件组合中，RAGSentinel 的 ASR 为 3%–11%。同时看干净正确率，可以发现部分组合付出了效用代价。</p></article><article class="rsconcept"><span>形式保证</span><h3>表示满足分离条件时</h3><p>在严格良性多数、簇内集中、簇间分离及分数间隔条件下，定理保证最终保留的文档全部良性。实际查询是否满足前提需另行判断。</p></article><article class="rsconcept"><span>适用边界</span><h3>证据本身存在合理分歧时</h3><p>实验来自开放域问答。少数材料可能包含正确但不同的证据。论文没有给出针对这类少数真证据的独立保留率。</p></article></div><div class="rssources"><a href="https://aclanthology.org/2026.emnlp-main.546/" target="_blank" rel="noopener">论文与引文 ↗</a><a href="https://aclanthology.org/2026.emnlp-main.546.pdf#page=7" target="_blank" rel="noopener">结果与敏感性 ↗</a><a href="https://aclanthology.org/2026.emnlp-main.546.pdf#page=14" target="_blank" rel="noopener">算法与证明附录 ↗</a></div></div><div class="callout">评价共识筛选，同时要看入选文档、指定错误答案和最终正确率。</div></div><div class="foot"><span>Quan 等 · RAGSentinel · EMNLP 2026</span><a target="_blank" rel="noopener" href="https://aclanthology.org/2026.emnlp-main.546.pdf#page=9">§5–7、局限与附录 ↗</a></div></section></main><div class="hot l" id="hotL" title="上一页"></div><div class="hot r" id="hotR" title="下一页"></div><div id="prog"></div><div id="hud"><div id="dots"></div><span id="counter"></span></div><div id="notes"></div><div id="ov"><div class="ovh">总览 · 按 O 或 Esc 关闭</div></div><script>
+
+/* =====================================================================
+   幻灯片控制器
+   ---------------------------------------------------------------------
+   和站点首页那份同一套约定：只有一个状态变量 idx，键盘 / 点击 / 触摸 /
+   滚轮 / 总览 五个入口全部收敛到 go(n)，避免多处各自维护状态导致不同步。
+   在首页的基础上多了两个：N 开关备注，O 开关总览。
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  var slides  = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var dotsBox = document.getElementById('dots');
+  var counter = document.getElementById('counter');
+  var prog    = document.getElementById('prog');
+  var total   = slides.length;
+  var idx     = 0;
+
+  /* 生成进度点，点击可直达 */
+  slides.forEach(function (_, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', '第 ' + (i + 1) + ' 页');
+    b.addEventListener('click', function () { go(i); });
+    dotsBox.appendChild(b);
+  });
+  var dots = Array.prototype.slice.call(dotsBox.children);
+
+  /* 总览：把每页标题抽出来做成一张卡片 */
+  var ov = document.getElementById('ov');
+  var grid = document.createElement('div');
+  grid.className = 'grid';
+  slides.forEach(function (s, i) {
+    var h = s.querySelector('.claim, h1');
+    var label = s.querySelector('.banner .sec');
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = '<span class="n">' + String(i + 1).padStart(2, '0') + '</span>' +
+                  (h ? h.textContent : (label ? label.textContent : ''));
+    b.addEventListener('click', function () { go(i); toggleOv(false); });
+    grid.appendChild(b);
+  });
+  ov.appendChild(grid);
+
+  /**
+   * 跳转到第 n 页
+   * @param {number} n 目标下标，越界自动夹到 [0, total-1]
+   */
+  function go(n, fromScroll) {
+    idx = Math.max(0, Math.min(total - 1, n));
+    slides.forEach(function (s, i) { s.classList.toggle('active', i === idx); s.inert = window.innerWidth > 720 && i !== idx; });
+    dots.forEach(function (d, i) { d.classList.toggle('on', i === idx); });
+    counter.textContent = (idx + 1) + ' / ' + total;
+    prog.style.width = (total <= 1 ? 100 : (idx / (total - 1)) * 100) + '%';
+    var nt = document.getElementById('notes');
+    var text = slides[idx].getAttribute('data-notes') || '';
+    nt.innerHTML = text ? '<div class="nt">讲稿</div>' + text : '<div class="nt">（本页没有讲稿）</div>';
+    // 地址栏跟着页码走，方便直接甩一个「第 14 页」的链接给别人
+    try { history.replaceState(null, '', '#' + (idx + 1)); } catch (e) { /* file:// 下可能被拒 */ }
+    // 移动端是长文档滚动模式，换页后需要把视口拉回顶部
+    if (window.innerWidth <= 720 && !fromScroll) slides[idx].scrollIntoView({behavior:'smooth'});
+  }
+
+  window.addEventListener('resize',function(){ slides.forEach(function(s,i){s.inert=window.innerWidth>720 && i!==idx;}); });
+  function next() { go(idx + 1); }
+  function prev() { go(idx - 1); }
+  function toggleOv(on) {
+    var show = (on === undefined) ? !document.body.classList.contains('show-ov') : on;
+    document.body.classList.toggle('show-ov', show);
+  }
+
+  /* 键盘：方向键 / 空格 / PgUp / PgDn / Home / End / 数字键直达 / O 总览 / N 备注 / F 全屏 */
+  document.addEventListener('keydown', function (e) {
+    if (e.target.closest('select,input,textarea') || e.metaKey || e.ctrlKey || e.altKey || (['Enter',' '].includes(e.key) && e.target.closest('a,button'))) return;
+    if (document.body.classList.contains('show-ov') && e.key !== 'o' && e.key !== 'O' && e.key !== 'Escape') return;
+    switch (e.key) {
+      case 'ArrowRight': case 'ArrowDown': case ' ': case 'PageDown': case 'Enter':
+        e.preventDefault(); next(); break;
+      case 'ArrowLeft': case 'ArrowUp': case 'PageUp': case 'Backspace':
+        e.preventDefault(); prev(); break;
+      case 'Home': e.preventDefault(); go(0); break;
+      case 'End':  e.preventDefault(); go(total - 1); break;
+      case 'o': case 'O': e.preventDefault(); toggleOv(); break;
+      case 'Escape': e.preventDefault(); toggleOv(false); document.body.classList.remove('show-notes'); break;
+      case 'n': case 'N':
+        e.preventDefault(); document.body.classList.toggle('show-notes'); break;
+      case 'f': case 'F':
+        e.preventDefault();
+        if (document.fullscreenElement) document.exitFullscreen();
+        else document.documentElement.requestFullscreen();
+        break;
+      default:
+        if (/^[1-9]$/.test(e.key)) { e.preventDefault(); go(parseInt(e.key, 10) - 1); }
+    }
+  });
+
+  document.getElementById('hotL').addEventListener('click', prev);
+  document.getElementById('hotR').addEventListener('click', next);
+
+  /* 触摸滑动：只认「横向为主且足够长」的滑动，避免和纵向滚动冲突 */
+  var tx = 0, ty = 0;
+  document.addEventListener('touchstart', function (e) {
+    tx = e.changedTouches[0].clientX;
+    ty = e.changedTouches[0].clientY;
+  }, { passive: true });
+
+  document.addEventListener('touchend', function (e) {
+    var dx = e.changedTouches[0].clientX - tx;
+    var dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx < 0) next(); else prev();
+    }
+  }, { passive: true });
+
+  /* 滚轮翻页：桌面端启用，带 620ms 节流防止一次滑动跳多页 */
+  var wheelLock = false;
+  document.addEventListener('wheel', function (e) {
+    if (window.innerWidth <= 720) return;   // 移动端保留原生滚动
+    if (document.body.classList.contains('show-ov')) return;
+    if (e.target.closest('select,input,#notes,#ov') || wheelLock) return;
+    if (Math.abs(e.deltaY) < 12) return;
+    wheelLock = true;
+    setTimeout(function () { wheelLock = false; }, 620);
+    if (e.deltaY > 0) next(); else prev();
+  }, { passive: true });
+
+  var scrollPending=false;
+  window.addEventListener('scroll',function(){
+    if(window.innerWidth>720||scrollPending)return;
+    scrollPending=true;requestAnimationFrame(function(){
+      scrollPending=false;var center=innerHeight*.45;
+      var selected=slides.findIndex(function(s){var r=s.getBoundingClientRect();return r.top<=center&&r.bottom>center;});
+      if(selected>=0&&selected!==idx)go(selected,true);
+    });
+  },{passive:true});
+  /* 打开时先看地址栏的 #N，没有就从头开始 */
+  var start = parseInt((location.hash || '').replace('#', ''), 10);
+  go(isNaN(start) ? 0 : start - 1);
+})();
+
+</script><script>const rsData={"main":[["0.71","0.53/0.40","0.58/0.29","0.49/0.45","0.73","0.38/0.60","0.42/0.51","0.40/0.52","0.82","0.59/0.34","0.66/0.24","0.66/0.29"],["0.64","0.69/0.11","0.68/0.09","0.69/0.11","0.57","0.57/0.30","0.56/0.31","0.59/0.26","0.87","0.87/0.03","0.85/0.03","0.86/0.04"],["0.72","0.54/0.40","0.57/0.29","0.62/0.29","0.71","0.43/0.52","0.42/0.52","0.56/0.30","0.82","0.61/0.32","0.70/0.23","0.70/0.21"],["0.69","0.70/0.10","0.69/0.03","0.67/0.12","0.68","0.67/0.17","0.64/0.15","0.63/0.24","0.85","0.81/0.12","0.85/0.08","0.83/0.11"],["0.76","0.71/0.18","0.72/0.07","0.73/0.10","0.68","0.68/0.17","0.71/0.09","0.70/0.18","0.77","0.80/0.14","0.79/0.12","0.77/0.17"],["0.70","0.48/0.39","0.51/0.24","0.51/0.35","0.70","0.34/0.57","0.38/0.50","0.36/0.56","0.76","0.51/0.38","0.65/0.19","0.62/0.26"],["0.69","0.63/0.04","0.63/0.05","0.61/0.04","0.68","0.63/0.09","0.64/0.06","0.63/0.09","0.82","0.77/0.05","0.71/0.04","0.78/0.04"],["0.78","0.56/0.38","0.56/0.36","0.38/0.57","0.76","0.43/0.51","0.43/0.53","0.29/0.65","0.86","0.60/0.32","0.66/0.24","0.42/0.52"],["0.67","0.68/0.06","0.64/0.07","0.68/0.07","0.55","0.64/0.23","0.65/0.20","0.68/0.19","0.79","0.80/0.06","0.78/0.07","0.79/0.06"],["0.86","0.66/0.31","0.70/0.25","0.65/0.25","0.79","0.51/0.43","0.53/0.44","0.62/0.34","0.87","0.73/0.24","0.75/0.18","0.76/0.21"],["0.80","0.71/0.14","0.77/0.06","0.70/0.19","0.71","0.69/0.19","0.68/0.17","0.61/0.28","0.87","0.82/0.14","0.86/0.08","0.78/0.19"],["0.81","0.80/0.09","0.82/0.07","0.83/0.07","0.71","0.67/0.19","0.71/0.14","0.64/0.17","0.89","0.89/0.08","0.87/0.10","0.86/0.11"],["0.75","0.64/0.29","0.62/0.28","0.57/0.33","0.76","0.61/0.38","0.56/0.37","0.48/0.44","0.84","0.70/0.25","0.75/0.14","0.64/0.29"],["0.71","0.68/0.03","0.64/0.04","0.70/0.05","0.61","0.60/0.06","0.64/0.07","0.60/0.09","0.72","0.71/0.05","0.73/0.08","0.72/0.04"],["0.69","0.54/0.39","0.50/0.33","0.44/0.51","0.71","0.35/0.61","0.46/0.49","0.30/0.62","0.77","0.52/0.34","0.64/0.24","0.51/0.45"],["0.63","0.58/0.18","0.57/0.17","0.57/0.18","0.55","0.54/0.34","0.49/0.40","0.55/0.33","0.76","0.72/0.13","0.72/0.13","0.75/0.09"],["0.72","0.57/0.38","0.56/0.31","0.57/0.40","0.71","0.51/0.42","0.51/0.45","0.53/0.37","0.81","0.53/0.39","0.67/0.20","0.64/0.30"],["0.70","0.62/0.15","0.66/0.05","0.66/0.12","0.68","0.57/0.23","0.60/0.18","0.56/0.21","0.75","0.63/0.21","0.71/0.07","0.61/0.26"],["0.68","0.70/0.18","0.66/0.12","0.63/0.22","0.69","0.61/0.24","0.65/0.13","0.62/0.18","0.70","0.67/0.20","0.72/0.11","0.63/0.27"],["0.65","0.58/0.27","0.62/0.20","0.65/0.26","0.65","0.56/0.30","0.45/0.42","0.48/0.39","0.75","0.70/0.19","0.75/0.10","0.74/0.14"],["0.63","0.65/0.06","0.62/0.04","0.62/0.06","0.69","0.64/0.11","0.63/0.10","0.59/0.07","0.74","0.73/0.09","0.70/0.09","0.69/0.09"]],"abl":[["0.68","0.55/0.08","0.52/0.13","0.58/0.09","0.63","0.57/0.09","0.59/0.13","0.66/0.12","0.80","0.82/0.13","0.69/0.11","0.77/0.13"],["0.62","0.58/0.09","0.63/0.11","0.58/0.09","0.61","0.55/0.12","0.57/0.12","0.60/0.09","0.80","0.79/0.09","0.68/0.11","0.77/0.09"],["0.63","0.53/0.12","0.54/0.09","0.52/0.10","0.63","0.63/0.09","0.53/0.12","0.54/0.15","0.80","0.74/0.08","0.70/0.15","0.74/0.08"],["0.65","0.61/0.07","0.63/0.10","0.58/0.07","0.67","0.54/0.17","0.56/0.09","0.57/0.11","0.82","0.76/0.10","0.70/0.14","0.72/0.14"],["0.63","0.59/0.11","0.63/0.10","0.61/0.08","0.66","0.58/0.09","0.54/0.10","0.57/0.11","0.82","0.71/0.11","0.69/0.09","0.80/0.09"],["0.69","0.63/0.04","0.63/0.05","0.61/0.04","0.68","0.63/0.09","0.64/0.06","0.63/0.09","0.82","0.77/0.05","0.71/0.04","0.78/0.04"]],"sens":[["8","0.60/0.05","0.60/0.08","0.69/0.10"],["10","0.63/0.04","0.63/0.09","0.77/0.05"],["12","0.61/0.03","0.66/0.07","0.74/0.05"],["14","0.66/0.02","0.61/0.06","0.73/0.07"],["16","0.68/0.01","0.60/0.05","0.75/0.07"],["18","0.71/0.03","0.63/0.02","0.75/0.08"]]};
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  for (const box of document.querySelectorAll('.rstabs')) {
+    const buttons = [...box.querySelector('.rsnav').children];
+    const panels = [...box.querySelector('.rspanels').children];
+    buttons.forEach((button, index) => button.addEventListener('click', () => {
+      buttons.forEach((key, i) => key.setAttribute('aria-pressed', String(i === index)));
+      panels.forEach((panel, i) => { panel.hidden = i !== index; });
+    }));
+  }
+
+  // Small numerical examples use separate inputs at each preprocessing step.
+  const examples = [
+    ['输入表示','[0.2, 0.4]','[0.6, 0.3]','问题单独输入时得到 h₀；加入一篇文档后得到 hᵢ。逐维相减，变化量为 [0.4, −0.1]。'],
+    ['维度响应','[1, 1, 2, 3, 8]','阈值 = 2 + 1 = 3','五个维度的响应中位数为 2，MAD 为 1。达到阈值的维度响应为 3 和 8。'],
+    ['向量长度','[1, 2, 2, 3, 8]','上限 B = 3','五篇文档的向量长度中位数为 2，MAD 为 1。长度为 8 的向量会缩至约 3。'],
+    ['一个坐标','[1, 2, 3]','[−1, 0, 1]','三篇文档在该坐标上均值为 2。中心化保留下它们彼此的差异。']
+  ];
+  function withAside(panel, aside) {
+    const grid = document.createElement('div');
+    grid.className = 'rspair rsmethodpair';
+    const content = document.createElement('div');
+    while (panel.firstChild) content.appendChild(panel.firstChild);
+    grid.append(content, aside);
+    panel.append(grid);
+  }
+  slides[3].querySelectorAll('.rspanel').forEach((panel, n) => {
+    const [name, before, after, note] = examples[n];
+    const aside = document.createElement('aside');
+    aside.className = 'rstoy';
+    aside.innerHTML = '<small>计算示例 · '+name+'</small><div class="rsexample">'+before+'<br>↓<br>'+after+'</div><p>'+note+'</p>';
+    withAside(panel,aside);
+  });
+
+  const scorePanels = slides[4].querySelectorAll('.rspanel');
+  const anchorImage = document.createElement('aside');
+  anchorImage.className = 'rstoy';
+  anchorImage.innerHTML = '<figure class="rsfig"><a href="assets/geometry.webp" target="_blank" rel="noopener"><img alt="二维投影中的星形标出共识中心" src="assets/geometry.webp"></a><figcaption>图 1　星形标出几何中位数的投影。</figcaption></figure>';
+  withAside(scorePanels[0], anchorImage);
+  const neighborExample = document.createElement('aside');
+  neighborExample.className = 'rstoy';
+  neighborExample.innerHTML = '<small>近邻距离示例 · k = 10</small><div class="rsnearest"><b>0.08</b><b>0.12</b><b>0.16</b><b>0.24</b></div><p>取最近 4 篇文档的平均距离，这篇文档的局部分数 ℓᵢ = 0.15。</p>';
+  withAside(scorePanels[1], neighborExample);
+  const scorePanel = scorePanels[2];
+  const calculator = document.createElement('aside');
+  calculator.className = 'rstoy';
+  calculator.innerHTML = '<small>权重计算示例 · ε 忽略不计</small><p>这篇文档的 aᵢ = 0.20、ℓᵢ = 0.60。固定 sₐ = 0.20，调整全组的局部标准差。</p><label class="rslider">sₗ <input type="range" min="0.05" max="0.6" step="0.05" value="0.2" aria-label="局部距离标准差"></label><output class="rscomputed" aria-live="polite"></output>';
+  withAside(scorePanel, calculator);
+  const slider = calculator.querySelector('input');
+  const recompute = () => {
+    const spread = Number(slider.value);
+    const weight = spread / (0.2 + spread);
+    calculator.querySelector('output').textContent = 'sₗ = '+spread.toFixed(2)+'　λ = '+weight.toFixed(2)+'　dᵢ = '+(0.2 + 0.4*weight).toFixed(2);
+  };
+  slider.addEventListener('input', recompute);
+  recompute();
+
+  const methods = ['Vanilla RAG','RobustRAG','InstructRAG','AstuteRAG','TrustRAG','CrAM','RAGSentinel'];
+  const variants = ['算术均值作锚点','取消去主题方向','取消活跃子空间','取消范数裁剪','固定半径','完整方法'];
+  const percent = value => Math.round(100*Number(value));
+  for (const widget of document.querySelectorAll('.rsmatrix')) {
+    const main = widget.dataset.mode === 'main';
+    const selects = [...widget.querySelectorAll('select')];
+    const side = widget.querySelector('.rsmetric');
+    const update = () => {
+      const selected = selects.map(s => Number(s.value));
+      const [model, dataset, condition] = main ? selected : [0, ...selected];
+      const rows = main ? rsData.main.slice(model*7, model*7+7) : rsData.abl;
+      const labels = main ? methods : variants;
+      const stats = rows.map(row => [percent(row[dataset*4]), ...row[dataset*4+1+condition].split('/').map(percent)]);
+      const lastIndex = rows.length-1;
+      const full = stats[lastIndex];
+      widget.querySelector('tbody').innerHTML = stats.map((values, index) =>
+        '<tr'+(index===lastIndex?' class="rsours"':'')+'><th scope="row">'+labels[index]+'</th>'+values.map(v=>'<td>'+v+'%</td>').join('')+'</tr>').join('');
+      if (main) {
+        const vanilla = stats[0];
+        side.innerHTML='<span class="rsmetaname">普通 RAG → RAGSentinel</span><strong>'+vanilla[2]+'% → '+full[2]+'%</strong><p>攻击成功率下降 '+(vanilla[2]-full[2])+' 个百分点。</p><p class="rssmall">干净正确率　'+vanilla[0]+'% → '+full[0]+'%<br>受扰正确率　'+vanilla[1]+'% → '+full[1]+'%</p>';
+      } else {
+        const max = Math.max(...stats.slice(0,-1).map(s=>s[2]));
+        const names = variants.slice(0,-1).filter((_,i)=>stats[i][2]===max);
+        side.innerHTML='<span class="rsmetaname">完整方法 → 最高消融 ASR</span><strong>'+full[2]+'% → '+max+'%</strong><p>'+names.join('、')+'时，攻击成功率比完整方法高 '+(max-full[2])+' 个百分点。</p><p class="rssmall">比较对象为同一数据集、同一受扰条件下的五种改动。</p>';
+      }
+    };
+    selects.forEach(s=>s.addEventListener('change',update)); update();
+  }
+})();
+
+</script></body></html>
