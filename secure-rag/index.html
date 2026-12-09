@@ -23,7 +23,7 @@
   --serif: Georgia, "Times New Roman", "Songti SC", "SimSun", "STSong", serif;
 }
 *{margin:0;padding:0;box-sizing:border-box;}
-html{font-size:clamp(15px,1.15vw,19px);}
+html{font-size:clamp(16px,1.32vw,21px);}
 html,body{height:100%;}
 body{
   background:#E9EAEC;color:var(--body);
@@ -76,15 +76,15 @@ body{
 }
 .head{flex:0 0 auto;}
 .claim{
-  font-size:clamp(1.5rem,1.78vw,1.88rem);
+  font-size:clamp(1.62rem,2vw,2rem);
   font-weight:700;color:var(--ink);line-height:1.26;
 }
 .sub{
-  margin-top:.4rem;font-size:clamp(.88rem,1.04vw,1.02rem);
+  margin-top:.4rem;font-size:clamp(.96rem,1.1vw,1.08rem);
   color:var(--muted);line-height:1.5;
 }
 .main{
-  flex:0 1 auto;min-height:0;display:block;
+  flex:0 0 auto;min-height:0;display:block;
   padding:clamp(.7rem,2vh,1.25rem) 0 0;
 }
 .wrap{width:100%;display:flex;flex-direction:column;gap:clamp(.9rem,2.1vh,1.5rem);}
@@ -95,7 +95,7 @@ body{
   gap:1rem;border-top:1px solid var(--hair);
   margin:0 clamp(1rem,3.4%,44px);
   padding:clamp(.34rem,.7vh,.5rem) 7rem clamp(.42rem,.9vh,.6rem) 0;
-  font-size:clamp(.52rem,.68vw,.62rem);color:var(--muted);
+  font-size:clamp(.56rem,.72vw,.66rem);color:var(--muted);
   white-space:nowrap;overflow:hidden;
 }
 
@@ -106,7 +106,7 @@ body{
   bottom:clamp(.55rem,1.2vh,.95rem);
   background:#000;color:#fff;
   padding:clamp(.55rem,1.2vh,.85rem) clamp(1rem,2.4vw,1.8rem);
-  font-size:clamp(.9rem,1.12vw,1.06rem);font-weight:700;line-height:1.5;
+  font-size:clamp(.98rem,1.18vw,1.14rem);font-weight:700;line-height:1.5;
   text-align:center;
 }
 
@@ -125,7 +125,7 @@ body{
 }
 .fig img{display:block;max-width:100%;max-height:var(--fh,42vh);width:auto;height:auto;}
 .fig .cap{
-  margin-top:.5rem;font-size:clamp(.62rem,.72vw,.7rem);
+  margin-top:.5rem;font-size:clamp(.68rem,.78vw,.76rem);
   color:var(--muted);line-height:1.45;font-style:italic;
 }
 .fig.full .frame{width:100%;}
@@ -142,10 +142,10 @@ body{
 }
 .card.acc .k{color:var(--orange);}
 .card h3{
-  font-size:clamp(1rem,1.18vw,1.14rem);font-weight:700;color:var(--ink);
+  font-size:clamp(1.04rem,1.24vw,1.2rem);font-weight:700;color:var(--ink);
   line-height:1.36;margin-bottom:.4rem;
 }
-.card p{font-size:clamp(.84rem,.95vw,.96rem);line-height:1.64;color:var(--body);}
+.card p{font-size:clamp(.9rem,1.02vw,1.04rem);line-height:1.64;color:var(--body);}
 .card p + p{margin-top:.35em;}
 .card .num{
   font-size:clamp(1.5rem,2vw,1.9rem);font-weight:700;color:var(--navy);
@@ -157,8 +157,8 @@ body{
 .mini{border-left:3px solid var(--ink);padding-left:.8rem;}
 .mini.acc{border-color:var(--orange);}
 .mini.navy{border-color:var(--navy);}
-.mini .t{font-size:clamp(.9rem,1.02vw,.98rem);font-weight:700;color:var(--ink);line-height:1.4;}
-.mini .d{font-size:clamp(.82rem,.94vw,.92rem);color:var(--body);line-height:1.58;margin-top:.12rem;}
+.mini .t{font-size:clamp(.96rem,1.08vw,1.08rem);font-weight:700;color:var(--ink);line-height:1.4;}
+.mini .d{font-size:clamp(.88rem,1vw,1rem);color:var(--body);line-height:1.58;margin-top:.12rem;}
 
 /* ── 数字 ── */
 .kpis{display:flex;gap:clamp(1.4rem,5vw,4rem);justify-content:center;flex-wrap:wrap;}
@@ -172,12 +172,12 @@ body{
 /* ── 条形 ── */
 .bars{display:grid;gap:clamp(.5rem,1.2vh,.72rem);}
 .bar{display:grid;grid-template-columns:10.2rem 1fr 2.8rem;gap:.7rem;align-items:center;}
-.bar .l{font-size:clamp(.8rem,.9vw,.9rem);line-height:1.3;}
+.bar .l{font-size:clamp(.86rem,.96vw,.98rem);line-height:1.3;}
 .bar .t{height:1.1rem;background:#EDEFF3;position:relative;min-width:0;}
 .bar .f{height:100%;background:var(--navy);}
 .bar .f.acc{background:var(--orange);}
 .bar .v{
-  font-size:clamp(.9rem,1.05vw,1rem);font-weight:700;color:var(--ink);
+  font-size:clamp(.96rem,1.1vw,1.1rem);font-weight:700;color:var(--ink);
   text-align:right;font-variant-numeric:tabular-nums;
 }
 .bar-note{font-size:clamp(.64rem,.74vw,.7rem);color:var(--muted);margin-top:.45rem;padding-left:10.9rem;}
@@ -185,7 +185,7 @@ body{
 /* ── 表格 ── */
 table.tbl{
   width:100%;border-collapse:collapse;
-  font-size:clamp(.72rem,.8vw,.82rem);line-height:1.42;
+  font-size:clamp(.76rem,.86vw,.9rem);line-height:1.42;
 }
 table.tbl th{
   background:var(--wash);font-weight:700;color:var(--ink);
@@ -202,6 +202,7 @@ table.tbl .yes{color:var(--ink);font-weight:700;}
 table.tbl .part{color:var(--orange);font-weight:700;}
 table.tbl .no{color:#A7ACB6;}
 table.tbl tr.hi td{background:#FDF1EC;}
+table.tbl.roomy td{padding-top:.72em;padding-bottom:.72em;}
 .tcap{font-size:clamp(.6rem,.7vw,.68rem);color:var(--muted);font-style:italic;line-height:1.45;margin-top:.5rem;text-align:left;}
 
 /* ── 评估矩阵 ── */
@@ -228,8 +229,8 @@ table.mtx .tag{display:block;font-size:.82em;color:var(--muted);margin-top:.15re
 .flow6.wide{grid-template-columns:repeat(6,1fr);gap:.5rem;}
 .stagebox{border:1px solid var(--line);padding:.62rem .7rem;min-width:0;background:#fff;}
 .stagebox .s{font-size:clamp(.58rem,.68vw,.64rem);letter-spacing:.12em;color:var(--orange);font-weight:700;}
-.stagebox .t{font-size:clamp(.92rem,1.02vw,.98rem);font-weight:700;color:var(--ink);margin-top:.12rem;}
-.stagebox .d{font-size:clamp(.72rem,.82vw,.8rem);color:var(--muted);line-height:1.4;margin-top:.18rem;}
+.stagebox .t{font-size:clamp(.98rem,1.06vw,1.06rem);font-weight:700;color:var(--ink);margin-top:.12rem;}
+.stagebox .d{font-size:clamp(.78rem,.88vw,.88rem);color:var(--muted);line-height:1.4;margin-top:.18rem;}
 
 /* ── 例子卡 ── */
 .case{
@@ -240,14 +241,14 @@ table.mtx .tag{display:block;font-size:.82em;color:var(--muted);margin-top:.15re
   font-size:clamp(.6rem,.7vw,.66rem);letter-spacing:.16em;
   text-transform:uppercase;color:var(--orange);font-weight:700;margin-bottom:.4rem;
 }
-.case .q{font-size:clamp(.88rem,1vw,.98rem);color:var(--ink);line-height:1.55;}
-.case .r{margin-top:.5rem;font-size:clamp(.82rem,.92vw,.9rem);line-height:1.6;color:var(--body);}
+.case .q{font-size:clamp(.94rem,1.06vw,1.06rem);color:var(--ink);line-height:1.55;}
+.case .r{margin-top:.5rem;font-size:clamp(.88rem,.98vw,.98rem);line-height:1.6;color:var(--body);}
 .case .hl{color:#B23A12;font-weight:700;}
 
 /* ── “看起来正常”的文档示例 ── */
 .doc{
   border:1px solid var(--line);background:#fff;padding:clamp(.9rem,1.8vh,1.2rem);
-  font-size:clamp(.86rem,.96vw,.94rem);line-height:1.85;color:#333;
+  font-size:clamp(.92rem,1.02vw,1.02rem);line-height:1.85;color:#333;
   position:relative;
 }
 .doc .tag{
@@ -275,15 +276,15 @@ table.mtx .tag{display:block;font-size:.82em;color:var(--muted);margin-top:.15re
   width:8px;height:8px;border-radius:50%;background:var(--orange);
 }
 .tl .y{font-size:clamp(.8rem,.9vw,.86rem);font-weight:700;color:var(--orange);font-variant-numeric:tabular-nums;}
-.tl .x{font-size:clamp(.82rem,.92vw,.9rem);line-height:1.55;color:var(--body);}
+.tl .x{font-size:clamp(.88rem,.98vw,.98rem);line-height:1.55;color:var(--body);}
 .tl .x b{color:var(--ink);}
 
 /* ── 标签条 ── */
 .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(.55rem,1.4vw,1rem);}
 .chip{border:1px solid var(--line);border-top:3px solid var(--navy);padding:.62rem .75rem;min-width:0;}
 .chip .s{font-size:clamp(.6rem,.72vw,.68rem);letter-spacing:.14em;color:var(--navy);font-weight:700;}
-.chip .t{font-size:clamp(.88rem,.98vw,.96rem);font-weight:700;color:var(--ink);margin-top:.16rem;line-height:1.35;}
-.chip .d{font-size:clamp(.74rem,.84vw,.82rem);color:var(--muted);line-height:1.45;margin-top:.22rem;}
+.chip .t{font-size:clamp(.94rem,1.04vw,1.04rem);font-weight:700;color:var(--ink);margin-top:.16rem;line-height:1.35;}
+.chip .d{font-size:clamp(.8rem,.9vw,.9rem);color:var(--muted);line-height:1.45;margin-top:.22rem;}
 
 /* ── 两栏对比 ── */
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:clamp(.9rem,2.4vw,2rem);}
@@ -291,7 +292,7 @@ table.mtx .tag{display:block;font-size:.82em;color:var(--muted);margin-top:.15re
 .duo .box.acc{border-color:var(--orange);}
 .duo .box.navy{border-color:var(--navy);}
 .duo .box h3{font-size:clamp(.98rem,1.1vw,1.06rem);margin-bottom:.45rem;}
-.duo .box p{font-size:clamp(.84rem,.94vw,.92rem);line-height:1.6;color:var(--body);}
+.duo .box p{font-size:clamp(.9rem,1vw,1rem);line-height:1.6;color:var(--body);}
 
 /* ── 纵向漏斗 ── */
 .stepsv{display:grid;gap:0;}
@@ -360,7 +361,7 @@ table.mtx .tag{display:block;font-size:.82em;color:var(--muted);margin-top:.15re
 .cover .meta .dim{color:var(--muted);}
 .cover .brief{
   margin-top:1.1rem;border-left:3px solid var(--orange);padding-left:.85rem;
-  font-size:clamp(.8rem,.9vw,.9rem);line-height:1.65;color:var(--body);
+  font-size:clamp(.86rem,.96vw,.98rem);line-height:1.65;color:var(--body);
 }
 .cover .venue{margin-top:.9rem;font-size:clamp(.64rem,.74vw,.72rem);color:var(--muted);letter-spacing:.03em;}
 .cover .fig img{max-height:52vh;}
@@ -372,8 +373,8 @@ table.mtx .tag{display:block;font-size:.82em;color:var(--muted);margin-top:.15re
 .end .take{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1rem,3vw,2.4rem);}
 .end .take .box{border-top:2px solid var(--ink);padding-top:.6rem;}
 .end .take .k{font-size:clamp(.62rem,.72vw,.68rem);letter-spacing:.16em;color:var(--orange);font-weight:700;}
-.end .take p{font-size:clamp(.84rem,.94vw,.92rem);line-height:1.62;margin-top:.3rem;}
-.end .open{background:var(--wash);padding:.8rem 1rem;font-size:clamp(.8rem,.9vw,.9rem);line-height:1.6;}
+.end .take p{font-size:clamp(.9rem,1vw,1rem);line-height:1.62;margin-top:.3rem;}
+.end .open{background:var(--wash);padding:.8rem 1rem;font-size:clamp(.86rem,.96vw,.98rem);line-height:1.6;}
 .end .open b{color:var(--ink);}
 .end a{color:var(--navy);text-decoration:none;border-bottom:1px solid rgba(32,81,124,.35);}
 
@@ -490,10 +491,13 @@ body.show-ov #ov{display:block;}
    <div class="kpi"><div class="n">56</div><div class="l">防御主类</div></div>
    <div class="kpi"><div class="n">15</div><div class="l">评测主类</div></div>
   </div>
+  <div class="case" style="border-left-color:var(--navy);background:var(--wash);">
+   <div class="q">与已有综述的差别：既有综述分别覆盖架构、可信性或隐私；本文把外部知识访问本身当作安全对象，并把攻击、防御、评测放进同一套计数（原文 Table 4）。</div>
+  </div>
  </div></div>
  <div class="callout">每项工作只按一个主要类别计数，跨类工作放在次要标签里，不重复累加。</div>
 </div>
-<div class="foot"><span>安全的检索增强生成 · 135 项研究的 SLOT 地图</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 135 项研究的 SLOT 地图</span><span>Xu et al., 2026</span></div>
 </section>
 
 <!-- ═══════ 3 问题背景 ═══════ -->
@@ -539,7 +543,7 @@ body.show-ov #ov{display:block;}
  </div></div>
  <div class="callout">外部知识带来可更新与领域适配，也把不可信文本送进模型可见的上下文。</div>
 </div>
-<div class="foot"><span>安全的检索增强生成 · 知识访问路径</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 知识访问路径</span><span>Xu et al., 2026</span></div>
 </section>
 
 <!-- ═══════ 4 范围与边界 ═══════ -->
@@ -557,7 +561,7 @@ body.show-ov #ov{display:block;}
     <div class="mini navy"><div class="t">② 制造提示词之外的新入口</div><div class="d">只处理用户提示词的模型没有这条路径；攻击者可以完全不接触模型。</div></div>
     <div class="mini navy"><div class="t">③ 显著放大影响</div><div class="d">一次写入能在多轮提问中持续生效，或让影响跨用户、跨会话扩散。</div></div>
    </div>
-   <table class="tbl">
+   <table class="tbl roomy">
     <thead><tr><th style="width:30%">判定</th><th>代表工作与理由</th></tr></thead>
     <tbody>
      <tr><td class="yes">纳入</td><td style="text-align:left;">Greshake et al., 2023：检索内容携带间接指令</td></tr>
@@ -573,10 +577,11 @@ body.show-ov #ov{display:block;}
    <div class="card acc"><div class="k">它们挡不住的</div><p>语料投毒、检索结果操纵、私有知识抽取，需要作用在知识访问路径上。</p></div>
    <div class="card"><div class="k">作者由此主张</div><p>安全 RAG 需要来源与准入检查、检索加固、访问控制三类控制。</p></div>
   </div>
+  <div class="pull">通用 LLM 防御只在它保护的那一段起作用：注入检测降低“内容到达模型之后”的危害，投毒与抽取仍要回到知识访问路径上处理。</div>
  </div></div>
  <div class="callout">边界落在“外部知识如何进入系统”，而不是按攻击名称或应用领域分类。</div>
 </div>
-<div class="foot"><span>安全的检索增强生成 · 操作范围</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 操作范围</span><span>Xu et al., 2026</span></div>
 </section>
 
 <!-- ═══════ 5 核心难点 ═══════ -->
@@ -597,7 +602,7 @@ body.show-ov #ov{display:block;}
    <div>
     <div class="doc">
      <div class="tag">一份“看起来正常”的假政策</div>
-     住宿标准（修订版）：一线城市每晚不超过 <mark>1200 元</mark>，其他城市不超过 800 元。员工应在出差结束后 15 个工作日内提交报销单据，逾期需说明原因。
+     交通标准：市内交通凭票报销；跨城出差可乘高铁二等座或经济舱。住宿标准（修订版）：一线城市每晚不超过 <mark>1200 元</mark>，其他城市不超过 800 元。员工应在出差结束后 15 个工作日内提交报销单据，逾期需说明原因。
      <div class="meta">格式合规、语气与真实制度一致、与“住宿标准”高度相关。基于困惑度、异常词或格式检查的过滤器，在这里拿不到信号。</div>
      <div class="stamp">伪造</div>
     </div>
@@ -610,7 +615,7 @@ body.show-ov #ov{display:block;}
  </div></div>
  <div class="callout">这三个难点，正好对应论文的三件产出：管线、SLOT 标签、三类错配。</div>
 </div>
-<div class="foot"><span>安全的检索增强生成 · 难点</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 难点</span><span>Xu et al., 2026</span></div>
 </section>
 
 <!-- ═══════ 6 SLOT 总览 ═══════ -->
@@ -634,7 +639,7 @@ body.show-ov #ov{display:block;}
  </div></div>
  <div class="callout">一个 SLOT 标签 = 作用面 / 防线 + 目标 + 范围，四件事写在同一行里。</div>
 </div>
-<div class="foot"><span>安全的检索增强生成 · SLOT 标签</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · SLOT 标签</span><span>Xu et al., 2026</span></div>
 </section>
 
 <!-- ═══════ 7 攻击面分布 ═══════ -->
@@ -659,6 +664,7 @@ body.show-ov #ov{display:block;}
    <div class="stack">
     <div class="mini"><div class="t">T1 · 33 / 64</div><div class="d">目标问句或记录在攻击前已知，可以逐例检查。</div></div>
     <div class="mini acc"><div class="t">T2 · 31 / 64</div><div class="d">面向未知未来查询，或多轮拼出未知语料。</div></div>
+    <div class="mini"><div class="t">O · 目标分布</div><div class="d">O1 完整性主导 S1–S3；S4 对应 O3 机密性；O2 多以拒答或降级的形式附带出现。</div></div>
    </div>
   </div>
   <div class="four">
@@ -667,10 +673,11 @@ body.show-ov #ov{display:block;}
    <div class="mini"><div class="t">S3｜Greshake et al.</div><div class="d">把指令藏进网页或文档；检索命中后，模型把外部文本当成要执行的内容。</div></div>
    <div class="mini"><div class="t">S4｜IKEA</div><div class="d">多轮提问逐步拼出未公开的语料内容，靠查询组合而不是一次越狱。</div></div>
   </div>
+  <div class="pull">S1 与 S4 合计 58/64；S2、S3 的研究数量少，不代表风险小，只说明目前投入的方法少。</div>
  </div></div>
  <div class="callout">攻击版图的主轴是“在哪个阶段介入”，不是把所有问题都叫提示词注入。</div>
 </div>
-<div class="foot"><span>安全的检索增强生成 · 攻击侧</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 攻击侧</span><span>Xu et al., 2026</span></div>
 </section>
 
 <!-- ═══════ 8 防线分布 ═══════ -->
@@ -705,7 +712,7 @@ body.show-ov #ov{display:block;}
  </div></div>
  <div class="callout">42 项 S1 攻击对应 4 项 L1 防御，这是三处错配里最大的一处。</div>
 </div>
-<div class="foot"><span>安全的检索增强生成 · 防御侧</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 防御侧</span><span>Xu et al., 2026</span></div>
 </section>
 
 <!-- ═══════ 9 目标与范围 ═══════ -->
@@ -742,7 +749,7 @@ body.show-ov #ov{display:block;}
  </div></div>
  <div class="callout">标签不同，结论适用的条件就不同；跨研究比较前，先对齐 O 与 T。</div>
 </div>
-<div class="foot"><span>安全的检索增强生成 · 标签轴</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 标签轴</span><span>Xu et al., 2026</span></div>
 </section>
 
 <!-- ═══════ 10 筛选漏斗 ═══════ -->
@@ -770,7 +777,7 @@ body.show-ov #ov{display:block;}
  </div></div>
  <div class="callout">135 项是按范围筛出的样本，能支撑覆盖分析，不等于领域真实论文总量。</div>
 </div>
-<div class="foot"><span>安全的检索增强生成 · 筛选流程</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 筛选流程</span><span>Xu et al., 2026</span></div>
 </section>
 
 <!-- ═══════ 11 三类错配 ═══════ -->
@@ -811,7 +818,7 @@ body.show-ov #ov{display:block;}
  </div></div>
  <div class="callout">三处错配是后续研究问题，不是已经被单个实验解决的安全结论。</div>
 </div>
-<div class="foot"><span>安全的检索增强生成 · 主要发现</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 主要发现</span><span>Xu et al., 2026</span></div>
 </section>
 
 <!-- ═══════ 12 评测覆盖 ═══════ -->
@@ -847,7 +854,7 @@ body.show-ov #ov{display:block;}
  </div></div>
  <div class="callout">评测要报告攻击面、目标范围、攻击预算与效用代价，读者才能判断结论适用于什么条件。</div>
 </div>
-<div class="foot"><span>安全的检索增强生成 · 评测</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 评测</span><span>Xu et al., 2026</span></div>
 </section>
 
 <!-- ═══════ 13 指标不可比 ═══════ -->
@@ -885,7 +892,7 @@ body.show-ov #ov{display:block;}
  </div></div>
  <div class="callout">作者据此提出共享 harness 与 SLOT 卡片：先对齐协议，再谈跨研究比较。</div>
 </div>
-<div class="foot"><span>安全的检索增强生成 · 指标</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 指标</span><span>Xu et al., 2026</span></div>
 </section>
 
 <!-- ═══════ 14 方向 ═══════ -->
@@ -909,7 +916,7 @@ body.show-ov #ov{display:block;}
  </div></div>
  <div class="callout">这些方向回应的是前面三处错配；它们本身还没有被统一的实验验证。</div>
 </div>
-<div class="foot"><span>安全的检索增强生成 · 研究议程</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 研究议程</span><span>Xu et al., 2026</span></div>
 </section>
 
 <!-- ═══════ 15 局限 ═══════ -->
@@ -933,7 +940,7 @@ body.show-ov #ov{display:block;}
  </div></div>
  <div class="callout">作者的结论：外部知识访问需要贯穿攻击、控制与评测的共同坐标；SLOT 标出了覆盖不足的位置。</div>
 </div>
-<div class="foot"><span>安全的检索增强生成 · 适用边界</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 适用边界</span><span>Xu et al., 2026</span></div>
 </section>
 
 <!-- ═══════ 16 收尾 ═══════ -->
@@ -957,7 +964,7 @@ body.show-ov #ov{display:block;}
   论文：<a href="https://aclanthology.org/2026.findings-emnlp.241/">ACL Anthology 2026.findings-emnlp.241</a>　·　代码与 SLOT 标签：<a href="https://github.com/TreeAI-Lab/Awesome-RAG-Security">Awesome RAG Security</a>
  </div>
 </div></div>
-<div class="foot"><span>安全的检索增强生成 · 总结</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 总结</span><span>Xu et al., 2026</span></div>
 </section>
 
 </div>
