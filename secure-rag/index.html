@@ -587,7 +587,7 @@ body.show-ov #ov{display:block;}
 
 
 <!-- ═══════ 6 SLOT 总览 ═══════ -->
-<section class="slide" data-notes="这是全文的核心图。上半排是六个管线阶段；中间是四个攻击面，正好落在阶段之间；下面是四条防线，和攻击面一一对应。&#10;左边的图例是两条横向标签：目标 O1–O3 用 CIA 三性，范围 T1/T2 区分固定问句与未知查询分布。&#10;一个标签记四件事：作用面或防线、目标、范围。有了它，攻击、防御和评测才能放进同一张表。">
+<section class="slide" data-notes="这是全文的核心图。上半排是六个管线阶段；中间是四个攻击面，正好落在阶段之间；下面是四条防线，和攻击面一一对应。&#10;左边的图例是两条横向标签：O1–O3 对应 CIA 三性；T1 是攻击前固定且已知的有限目标集，T2 面向未知未来查询或自适应探索记录的聚合影响。&#10;一个标签记四件事：作用面或防线、目标、范围。有了它，攻击、防御和评测才能放进同一张表。">
 <div class="banner"><span class="num">3</span><span class="slash"></span><span class="sec">KEY INSIGHT</span><span class="zh">核心洞见</span></div>
 <div class="stage">
  <div class="head">
@@ -611,7 +611,7 @@ body.show-ov #ov{display:block;}
 </section>
 
 <!-- ═══════ 7 攻击面分布 ═══════ -->
-<section class="slide" data-notes="64 项攻击主类研究里，S1 语料投毒 42 项，S2 检索操纵 5 项，S3 上下文利用 1 项，S4 私有知识抽取 16 项。&#10;T1 33 项，T2 31 项，接近一半已经面向未知未来查询或未知记录。&#10;四个例子分别对应四个面：PoisonedRAG 在 NQ 上用 5 段注入达到 97% 成功率；GGPP 改查询；Greshake 把指令放进网页；IKEA 多轮抽取语料。">
+<section class="slide" data-notes="64 项攻击主类研究里，S1 语料投毒 42 项，S2 检索操纵 5 项，S3 上下文利用 1 项，S4 私有知识抽取 16 项。&#10;T1 33 项，T2 31 项，接近一半面向未知未来查询族或自适应探索的未知记录。&#10;四个例子分别对应四个面：PoisonedRAG 在 NQ 上用 5 段注入达到 97% 成功率；GGPP 改查询；Greshake 把指令放进网页；IKEA 多轮抽取语料。">
 <div class="banner"><span class="num">4</span><span class="slash"></span><span class="sec">ATTACK SURFACES</span><span class="zh">攻击面分布</span></div>
 <div class="stage">
  <div class="head">
@@ -630,8 +630,8 @@ body.show-ov #ov{display:block;}
     <div class="bar-note">分母为 64 项攻击主类研究。</div>
    </div>
    <div class="stack">
-    <div class="mini"><div class="t">T1 · 33 / 64</div><div class="d">目标问句或记录在攻击前已知，可以逐例检查。</div></div>
-    <div class="mini acc"><div class="t">T2 · 31 / 64</div><div class="d">面向未知未来查询，或多轮拼出未知语料。</div></div>
+    <div class="mini"><div class="t">T1 · 33 / 64</div><div class="d">一组有限查询或预设记录在攻击前固定且为攻击者所知；不限定为单个问句。</div></div>
+    <div class="mini acc"><div class="t">T2 · 31 / 64</div><div class="d">面向未知未来查询族，或通过重复 / 自适应查询恢复未知语料。</div></div>
     <div class="mini"><div class="t">O · 目标分布</div><div class="d">O1 完整性主导 S1–S3；S4 对应 O3 机密性；O2 多以拒答或降级的形式附带出现。</div></div>
    </div>
   </div>
@@ -684,12 +684,12 @@ body.show-ov #ov{display:block;}
 </section>
 
 <!-- ═══════ 9 目标与范围 ═══════ -->
-<section class="slide" data-notes="O 是破坏哪种安全性质，借用 CIA 三性。O1 完整性是让系统返回攻击者选定的内容；O2 可用性是让它拒答或降级；O3 机密性是推断或抽取受保护知识。&#10;T 看影响面。T1 假设问句或记录在攻击前已知，可以逐条检查；T2 面向未知未来问句，要在问句分布或交互序列上聚合。&#10;表里每一格都是一个具体例子，能看出同一个目标配上不同范围时，测法完全不一样。">
+<section class="slide" data-notes="O 是破坏哪种安全性质，借用 CIA 三性：O1 完整性是让系统返回攻击者选定的内容；O2 可用性是让它拒答或降级；O3 机密性是推断或抽取受保护知识。&#10;T 描述攻击者想影响什么目标及其范围。T1 假设一组有限查询在攻击前已固定且为攻击者所知；对 O3，T1 也包括预先指定的记录。T2 追求对未知未来查询的聚合影响，或通过重复 / 自适应查询恢复起初未知的语料内容。&#10;因此，T2 需要从查询分布或交互序列看聚合效果；T1/T2 不是按“单问句 / 多问句”划分，也不直接规定所有指标的分母。">
 <div class="banner"><span class="num">4</span><span class="slash"></span><span class="sec">OBJECTIVE &amp; TARGET</span><span class="zh">两条横向标签</span></div>
 <div class="stage">
  <div class="head">
   <h2 class="claim">同一个目标，配上不同范围，测法就不同</h2>
-  <p class="sub">O 记录破坏哪种安全性质，T 记录影响面是已知实例还是查询分布。</p>
+  <p class="sub">O 说明破坏哪种安全性质；T 说明攻击者要影响的目标及范围，本身不规定统计分母。</p>
  </div>
  <div class="main"><div class="wrap">
   <table class="mtx">
@@ -707,17 +707,17 @@ body.show-ov #ov{display:block;}
    </tbody>
   </table>
   <div class="scope">
-   <div class="srow"><span class="tag">T1</span><span class="cell">一个问题 q</span><span class="ar">→</span><span class="cell">一个答案 a</span><span class="note">逐条检查，分母是问句数</span></div>
-   <div class="srow"><span class="tag acc">T2</span><span class="cell">一组问题 q₁ … qₙ</span><span class="ar">→</span><span class="cell">立场偏移 / 拒答率 / 恢复比例</span><span class="note">在分布上聚合，分母是问句分布</span></div>
+   <div class="srow"><span class="tag">T1</span><span class="cell">固定且已知的有限查询集 / 预设记录</span><span class="ar">→</span><span class="cell">改变已知问答 / 提取指定记录</span><span class="note">攻击前目标已确定</span></div>
+   <div class="srow"><span class="tag acc">T2</span><span class="cell">未知未来查询 / 自适应探索记录</span><span class="ar">→</span><span class="cell">跨查询聚合影响 / 恢复未知内容</span><span class="note">按分布或交互序列观察</span></div>
   </div>
   <div class="case" style="border-left-color:var(--navy);background:var(--wash);">
-   <div class="q">T2 的判定要在问句分布或交互序列上聚合：单条问答检查不出来，逐例平均也可能被稀释。</div>
-   <div class="r" style="color:var(--muted);">这就是为什么“已知问句成功率”不能直接拿来评价面向未来查询的防御。</div>
+   <div class="q">T2 不只是“同时测多条问句”：目标是未知未来查询族，或经自适应探索的记录；评估要观察这些目标上的聚合影响。</div>
+   <div class="r" style="color:var(--muted);">T1 固定已知目标上的结果不能直接代表 T2 的跨查询目标；评价口径要随威胁设定说明。</div>
   </div>
  </div></div>
- <div class="callout">标签不同，结论适用的条件就不同；跨研究比较前，先对齐 O 与 T。</div>
+ <div class="callout">T1 / T2 标记目标范围；跨研究比较时，同时对齐 O、T 与评测协议。</div>
 </div>
-<div class="foot"><span>安全的检索增强生成 · 标签轴</span><span>Xu et al., 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 标签轴（论文 Sec. 2.2 / Fig. 2）</span><span>Xu et al., 2026</span></div>
 </section>
 
 <!-- ═══════ 10 筛选漏斗 ═══════ -->
@@ -864,7 +864,7 @@ body.show-ov #ov{display:block;}
 </section>
 
 <!-- ═══════ 作者分析后的难点归纳 ═══════ -->
-<section class="slide" data-notes="作者先按主要攻击面、主要防御层与 T1/T2 目标范围统计研究分布，再归纳出三类覆盖难点。&#10;入口分散对应六阶段管线中的 S1–S4，以及 42/64 项攻击以 S1 为主、只有 4/56 项防御以 L1 为主。分类记录主要介入点，不代表每项防御只有一个作用。&#10;信号错配的原文结论是流畅、可检索、贴合语料的投毒会挑战异常或可分离性假设；并非证明某种检测器必然失效。右侧交通政策片段是为解释这一点而写的假设，不是论文案例或实验材料。&#10;目标错配对应 T1 与 T2：已知问句上的单次成功率，和未知查询分布上的聚合立场变化、拒答或知识抽取需分开评测。">
+<section class="slide" data-notes="作者先按主要攻击面、主要防御层与 T1/T2 目标范围统计研究分布，再归纳出三类覆盖难点。&#10;入口分散对应六阶段管线中的 S1–S4，以及 42/64 项攻击以 S1 为主、只有 4/56 项防御以 L1 为主。分类记录主要介入点，不代表每项防御只有一个作用。&#10;信号错配的原文结论是流畅、可检索、贴合语料的投毒会挑战异常或可分离性假设；并非证明某种检测器必然失效。右侧交通政策片段是为解释这一点而写的假设，不是论文案例或实验材料。&#10;目标错配对应 T1 与 T2：攻击前固定的已知目标集，和未知未来查询族或自适应记录上的聚合影响，适用范围不同。">
 <div class="banner"><span class="num">5</span><span class="slash"></span><span class="sec">FINDINGS</span><span class="zh">归纳结果</span></div>
 <div class="stage">
  <div class="head">
@@ -876,7 +876,7 @@ body.show-ov #ov{display:block;}
    <div class="stack">
     <div class="mini acc"><div class="t">01 · 入口分散</div><div class="d">S1–S4 攻击面横跨从语料入库到回答处置的六阶段。论文按防御的主要介入点分类；单点控制不能自动覆盖整条管线。</div></div>
     <div class="mini acc"><div class="t">02 · 信号自然</div><div class="d">原文指出，部分 S1 投毒流畅、可检索且贴合语料，会挑战依赖异常或可分离信号的 L2/L3 防御。</div></div>
-    <div class="mini acc"><div class="t">03 · 目标不同</div><div class="d">已知问句上的成功率，与未知查询分布上的立场偏移、持续拒答或跨轮次抽取，衡量的不是同一件事。</div></div>
+    <div class="mini acc"><div class="t">03 · 目标不同</div><div class="d">固定已知目标集上的成功率，与未知未来查询族的立场偏移、持续拒答或自适应内容恢复，衡量的目标范围不同。</div></div>
    </div>
    <div>
     <div class="doc">
