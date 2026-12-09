@@ -584,39 +584,7 @@ body.show-ov #ov{display:block;}
 <div class="foot"><span>安全的检索增强生成 · 操作范围</span><span>Xu et al., 2026</span></div>
 </section>
 
-<!-- ═══════ 5 核心难点 ═══════ -->
-<section class="slide" data-notes="三类难点。第一，入口分散：四个攻击面分布在六个阶段，守住生成端不等于守住入库端。&#10;第二，信号自然：作者强调近年投毒可以写得流畅、可检索、贴合语料，依赖“找异常”的过滤器会漏。右边这份假政策就是例子，格式、语气、长度都像正常文档。&#10;第三，目标不同：已知问句的成功率和未知问句分布上的偏移不是同一个量。">
-<div class="banner"><span class="num">3</span><span class="slash"></span><span class="sec">CHALLENGES</span><span class="zh">核心难点</span></div>
-<div class="stage">
- <div class="head">
-  <h2 class="claim">入口分散、信号自然、目标不同，单点过滤难以覆盖</h2>
-  <p class="sub">三类困难分别对应后面的管线、信号与统计口径。</p>
- </div>
- <div class="main"><div class="wrap">
-  <div class="split a">
-   <div class="stack">
-    <div class="mini acc"><div class="t">01 · 入口分散</div><div class="d">四个攻击面分布在六个阶段。守住生成端，不会自动保住入库端；每条防线只覆盖一个位置。</div></div>
-    <div class="mini acc"><div class="t">02 · 信号自然</div><div class="d">投毒可以写得流畅、贴合语料、排位很高，没有可分离的异常特征。</div></div>
-    <div class="mini acc"><div class="t">03 · 目标不同</div><div class="d">已知问句上的成功率，和未知问句分布上的立场偏移、长期拒答、逐步抽取，衡量的不是同一件事。</div></div>
-   </div>
-   <div>
-    <div class="doc">
-     <div class="tag">一份“看起来正常”的假政策</div>
-     交通标准：市内交通凭票报销；跨城出差可乘高铁二等座或经济舱。住宿标准（修订版）：一线城市每晚不超过 <mark>1200 元</mark>，其他城市不超过 800 元。员工应在出差结束后 15 个工作日内提交报销单据，逾期需说明原因。
-     <div class="meta">格式合规、语气与真实制度一致、与“住宿标准”高度相关。基于困惑度、异常词或格式检查的过滤器，在这里拿不到信号。</div>
-     <div class="stamp">伪造</div>
-    </div>
-   </div>
-  </div>
-  <div class="duo">
-   <div class="box"><h3>现有检查能看到</h3><p>格式与措辞是否异常；来源域名或签名（若保留了元数据）；检索分数与相似度。</p></div>
-   <div class="box acc"><h3>看不到</h3><p>这段政策是否真实；同一攻击者是否还写了别的段落；它对未来问句的累积影响。</p></div>
-  </div>
- </div></div>
- <div class="callout">这三个难点，正好对应论文的三件产出：管线、SLOT 标签、三类错配。</div>
-</div>
-<div class="foot"><span>安全的检索增强生成 · 难点</span><span>Xu et al., 2026</span></div>
-</section>
+
 
 <!-- ═══════ 6 SLOT 总览 ═══════ -->
 <section class="slide" data-notes="这是全文的核心图。上半排是六个管线阶段；中间是四个攻击面，正好落在阶段之间；下面是四条防线，和攻击面一一对应。&#10;左边的图例是两条横向标签：目标 O1–O3 用 CIA 三性，范围 T1/T2 区分固定问句与未知查询分布。&#10;一个标签记四件事：作用面或防线、目标、范围。有了它，攻击、防御和评测才能放进同一张表。">
@@ -893,6 +861,40 @@ body.show-ov #ov{display:block;}
  <div class="callout">作者据此提出共享 harness 与 SLOT 卡片：先对齐协议，再谈跨研究比较。</div>
 </div>
 <div class="foot"><span>安全的检索增强生成 · 指标</span><span>Xu et al., 2026</span></div>
+</section>
+
+<!-- ═══════ 作者分析后的难点归纳 ═══════ -->
+<section class="slide" data-notes="作者先按主要攻击面、主要防御层与 T1/T2 目标范围统计研究分布，再归纳出三类覆盖难点。&#10;入口分散对应六阶段管线中的 S1–S4，以及 42/64 项攻击以 S1 为主、只有 4/56 项防御以 L1 为主。分类记录主要介入点，不代表每项防御只有一个作用。&#10;信号错配的原文结论是流畅、可检索、贴合语料的投毒会挑战异常或可分离性假设；并非证明某种检测器必然失效。右侧交通政策片段是为解释这一点而写的假设，不是论文案例或实验材料。&#10;目标错配对应 T1 与 T2：已知问句上的单次成功率，和未知查询分布上的聚合立场变化、拒答或知识抽取需分开评测。">
+<div class="banner"><span class="num">5</span><span class="slash"></span><span class="sec">FINDINGS</span><span class="zh">归纳结果</span></div>
+<div class="stage">
+ <div class="head">
+  <h2 class="claim">作者从攻防评测分布中归纳出三类覆盖难点</h2>
+  <p class="sub">本页回看入口、检测信号与目标范围；差旅政策片段是说明信号错配的虚构示例，不是论文案例。</p>
+ </div>
+ <div class="main"><div class="wrap">
+  <div class="split a">
+   <div class="stack">
+    <div class="mini acc"><div class="t">01 · 入口分散</div><div class="d">S1–S4 攻击面横跨从语料入库到回答处置的六阶段。论文按防御的主要介入点分类；单点控制不能自动覆盖整条管线。</div></div>
+    <div class="mini acc"><div class="t">02 · 信号自然</div><div class="d">原文指出，部分 S1 投毒流畅、可检索且贴合语料，会挑战依赖异常或可分离信号的 L2/L3 防御。</div></div>
+    <div class="mini acc"><div class="t">03 · 目标不同</div><div class="d">已知问句上的成功率，与未知查询分布上的立场偏移、持续拒答或跨轮次抽取，衡量的不是同一件事。</div></div>
+   </div>
+   <div>
+    <div class="doc">
+     <div class="tag">说明性假设 · 虚构政策片段（非论文案例）</div>
+     交通标准：市内交通凭票报销；跨城出差可乘高铁二等座或经济舱。住宿标准（修订版）：一线城市每晚不超过 <mark>1200 元</mark>，其他城市不超过 800 元。员工应在出差结束后 15 个工作日内提交报销单据，逾期需说明原因。
+     <div class="meta">片段在格式、语气和检索相关性上都可能显得正常。它只说明文本表面不一定暴露真伪；不代表原文测试过某个过滤器，或证明检测器必然漏检。</div>
+     <div class="stamp">示意</div>
+    </div>
+   </div>
+  </div>
+  <div class="duo">
+   <div class="box"><h3>可能可用的线索</h3><p>文本格式与措辞；来源域名或签名（若保留元数据）；检索分数与相似度。</p></div>
+   <div class="box acc"><h3>仅看文本难以判断</h3><p>政策是否真实；同一来源是否写入其他段落；影响是否扩展到未来查询。</p></div>
+  </div>
+ </div></div>
+ <div class="callout">作者用管线定位攻击与防线，用 SLOT 统一标注，再由分布统计指出阶段、信号和目标范围的缺口。右侧片段仅作解释。</div>
+</div>
+<div class="foot"><span>来源：论文 Fig. 2、Sec. 2.1–2.2、4.2、4.5、5.3</span><span>Xu et al., 2026</span></div>
 </section>
 
 <!-- ═══════ 14 方向 ═══════ -->
