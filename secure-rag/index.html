@@ -3,844 +3,970 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>安全检索增强生成的风险沿外部知识通道出现 · 论文汇报</title>
-<meta name="description" content="中文汇报：安全 RAG 的系统综述、SLOT 分类与攻击、防御、评测覆盖错配。">
+<title>外部知识通道，是 RAG 新增的攻击面 · 论文汇报</title>
+<meta name="description" content="中文汇报：安全检索增强生成综述的 SLOT 分类、135 项研究分布与三类覆盖错配。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%2320517C'/></svg>">
 <style>
 /* ═══════════════ 设计变量 ═══════════════
-     配色与版式按参考 PPT 实测取得：
-       横幅 #20517C · 强调 #FF6B35 · 正文 #222222
-       副文 #555555 · 浅卡 #EDEDED · 深卡 #000000
-     全篇衬线字体，与参考稿保持一致。
-     ═══════════════════════════════════════ */
-  :root{
-    --banner:  #20517C;
-    --bg:      #FFFFFF;
-    --ink:     #000000;
-    --body:    #222222;
-    --muted:   #555555;
-    --accent:  #FF6B35;
-    --card-lt: #EDEDED;
-    --card-dk: #000000;
-    --hair:    #B8BCC4;
-    --serif:   Georgia, "Times New Roman", "Songti SC", "SimSun", "STSong", serif;
-    --fig-h:   clamp(240px, 48vh, 420px); /* 单图基准高度：图整体变小、不再撑满整屏 */
-  }
+   横幅 #20517C · 强调 #FF6B35 · 正文 #262626
+   纸面白 · 浅灰卡片 · 全篇衬线
+   ═══════════════════════════════════════ */
+:root{
+  --navy:  #20517C;
+  --ink:   #121212;
+  --body:  #262626;
+  --muted: #585858;
+  --orange:#FF6B35;
+  --wash:  #F1F2F4;
+  --line:  #E3E5E9;
+  --hair:  #B9BEC6;
+  --serif: Georgia, "Times New Roman", "Songti SC", "SimSun", "STSong", serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{font-size:clamp(15px,1.15vw,19px);}
+html,body{height:100%;}
+body{
+  background:#E9EAEC;color:var(--body);
+  font-family:var(--serif);-webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+#deck{position:fixed;inset:0;}
+.slide{
+  position:absolute;inset:0;display:none;flex-direction:column;
+  background:#fff;overflow:hidden;
+}
+.slide.active{display:flex;}
 
-  *{margin:0;padding:0;box-sizing:border-box;}
+/* ── 顶部横幅 ── */
+.banner{
+  flex:0 0 auto;background:var(--navy);color:#fff;
+  height:clamp(56px,9.4vh,82px);
+  display:flex;align-items:center;gap:clamp(.5rem,1.1vw,.9rem);
+  padding:0 clamp(1rem,3.4%,44px);
+}
+.banner .num{
+  font-size:clamp(1.5rem,2.3vw,2.1rem);font-weight:700;line-height:1;
+  font-variant-numeric:tabular-nums;
+}
+.banner .slash{
+  width:2px;height:clamp(1.4rem,2.4vw,1.95rem);background:#fff;
+  transform:rotate(16deg);opacity:.85;flex:0 0 auto;
+}
+.banner .sec{
+  font-size:clamp(.82rem,1.42vw,1.1rem);letter-spacing:.05em;
+  text-transform:uppercase;white-space:nowrap;
+}
+.banner .zh{
+  font-size:clamp(.6rem,.82vw,.72rem);color:#BFD3E4;
+  letter-spacing:.28em;margin-left:.55rem;white-space:nowrap;
+}
+.banner.slim{height:clamp(42px,6.6vh,60px);}
+.banner .eyebrow{
+  font-size:clamp(.62rem,.9vw,.76rem);letter-spacing:.3em;color:#C9DBEA;
+}
 
-  html,body{
-    height:100%;
-    background:#E9EAEC;
-    color:var(--body);
-    font-family:var(--serif);
-    -webkit-font-smoothing:antialiased;
-    overflow:hidden;
-  }
+/* ── 版面骨架 ──
+   标题在上、内容紧随其后，黑色结论条固定在底部。 */
+.stage{
+  position:relative;
+  flex:1 1 auto;min-height:0;display:flex;flex-direction:column;
+  justify-content:flex-start;
+  padding:clamp(.9rem,2.2vh,1.6rem) clamp(1rem,3.4%,44px) 4.8rem;
+  overflow:hidden;
+}
+.head{flex:0 0 auto;}
+.claim{
+  font-size:clamp(1.5rem,1.78vw,1.88rem);
+  font-weight:700;color:var(--ink);line-height:1.26;
+}
+.sub{
+  margin-top:.4rem;font-size:clamp(.88rem,1.04vw,1.02rem);
+  color:var(--muted);line-height:1.5;
+}
+.main{
+  flex:0 1 auto;min-height:0;display:block;
+  padding:clamp(.7rem,2vh,1.25rem) 0 0;
+}
+.wrap{width:100%;display:flex;flex-direction:column;gap:clamp(.9rem,2.1vh,1.5rem);}
 
-  #deck{position:fixed;inset:0;}
+/* ── 页脚 ── */
+.foot{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  gap:1rem;border-top:1px solid var(--hair);
+  margin:0 clamp(1rem,3.4%,44px);
+  padding:clamp(.34rem,.7vh,.5rem) 5rem clamp(.42rem,.9vh,.6rem) 0;
+  font-size:clamp(.52rem,.68vw,.62rem);color:var(--muted);
+  white-space:nowrap;overflow:hidden;
+}
 
-  .slide{
-    position:absolute;
-    inset:0;
-    display:none;
-    flex-direction:column;
-    background:var(--bg);
-    overflow:hidden;
-    opacity:0;
-    transition:opacity .3s ease;
-  }
-  .slide.active{display:flex;opacity:1;}
+/* ── 通栏结论条 ── */
+.callout{
+  position:absolute;
+  left:clamp(1rem,3.4%,44px);right:clamp(1rem,3.4%,44px);
+  bottom:clamp(.55rem,1.2vh,.95rem);
+  background:#000;color:#fff;
+  padding:clamp(.55rem,1.2vh,.85rem) clamp(1rem,2.4vw,1.8rem);
+  font-size:clamp(.9rem,1.12vw,1.06rem);font-weight:700;line-height:1.5;
+  text-align:center;
+}
 
-  /* ── 顶部蓝色横幅 ── */
-  .banner{
-    flex:0 0 auto;
-    background:var(--banner);
-    height:clamp(44px,12%,96px);
-    display:flex;align-items:center;
-    padding:0 clamp(1rem,3.6%,46px);
-    gap:clamp(.5rem,1.4vw,1.1rem);
-    color:#fff;
-  }
-  .banner .num{font-size:clamp(1.3rem,3.6vw,2.8rem);font-weight:700;line-height:1;}
-  .banner .slash{
-    width:2px;height:clamp(1.2rem,3vw,2.3rem);
-    background:#fff;transform:rotate(18deg);opacity:.85;flex:0 0 auto;
-  }
-  .banner .sec{
-    font-size:clamp(.85rem,2.6vw,2rem);
-    font-weight:400;line-height:1.1;text-transform:uppercase;
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  }
-  .banner .zh{
-    font-size:clamp(.55rem,.95vw,.78rem);
-    color:#B9CEDF;letter-spacing:.2em;margin-left:.4rem;white-space:nowrap;
-  }
+/* ── 分栏 ── */
+.split{display:grid;gap:clamp(1rem,3.2%,2.8rem);align-items:center;width:100%;}
+.split.a{grid-template-columns:1.02fr .98fr;}
+.split.b{grid-template-columns:.94fr 1.06fr;}
+.split.c{grid-template-columns:1.28fr .72fr;}
 
-  /* ═══════════════ 布局基调 ═══════════════
-     关键约定：.stage 的直接子元素一律 flex:0 0 auto（不许被压缩），
-     只有标了 .grow 的图区才吸收剩余空间。
-     之前把 .cols 也设成 min-height:0，导致 flex 把它压成 0 高、
-     内部网格行溢出后互相叠在一起——这条约定就是为了根治那个问题。
-     ═══════════════════════════════════════ */
-  .stage{
-    flex:1 1 auto;
-    min-height:0;
-    display:flex;flex-direction:column;
-    justify-content:center; /* 内容垂直居中：纯文字页不再「上满下空」 */
-    padding:clamp(.7rem,2.2%,1.7rem) clamp(1rem,3.6%,46px) 0;
-    overflow:hidden;
-  }
-  .stage > *{flex:0 0 auto;}
+/* ── 图 ── */
+.fig{display:flex;flex-direction:column;min-width:0;}
+.fig .frame{
+  border:1px solid var(--line);background:#fff;
+  padding:clamp(4px,.6vh,8px);
+  display:flex;align-items:center;justify-content:center;max-width:100%;
+}
+.fig img{display:block;max-width:100%;max-height:var(--fh,42vh);width:auto;height:auto;}
+.fig .cap{
+  margin-top:.5rem;font-size:clamp(.62rem,.72vw,.7rem);
+  color:var(--muted);line-height:1.45;font-style:italic;
+}
+.fig.full .frame{width:100%;}
+.fig.full img{max-height:var(--fh,38vh);}
 
-  .claim{
-    font-size:clamp(1.15rem,2.6vw,2rem);
-    font-weight:700;color:var(--ink);line-height:1.26;
-    margin-bottom:clamp(.25rem,.8%,.55rem);
-  }
-  .sub{
-    font-size:clamp(.78rem,1.4vw,1.08rem);
-    color:var(--muted);line-height:1.45;font-style:italic;
-    margin-bottom:clamp(.5rem,1.6%,1.1rem);
-  }
-  .sub.plain{font-style:normal;}
+/* ── 卡片 ── */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(.9rem,2.4vw,2rem);}
+.card{border-top:3px solid var(--ink);padding-top:.7rem;min-width:0;}
+.card.acc{border-color:var(--orange);}
+.card.navy{border-color:var(--navy);}
+.card .k{
+  font-size:clamp(.6rem,.72vw,.68rem);letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:.4rem;
+}
+.card.acc .k{color:var(--orange);}
+.card h3{
+  font-size:clamp(1rem,1.18vw,1.14rem);font-weight:700;color:var(--ink);
+  line-height:1.36;margin-bottom:.4rem;
+}
+.card p{font-size:clamp(.84rem,.95vw,.96rem);line-height:1.64;color:var(--body);}
+.card p + p{margin-top:.35em;}
+.card .num{
+  font-size:clamp(1.5rem,2vw,1.9rem);font-weight:700;color:var(--navy);
+  line-height:1.12;font-variant-numeric:tabular-nums;margin-bottom:.2rem;
+}
 
-  /* ── 多列 ── */
-  .cols{
-    display:grid;grid-template-columns:repeat(var(--n,3),1fr);
-    gap:clamp(.7rem,2.6%,2rem);
-    margin-bottom:clamp(.4rem,1.3%,.9rem);
-  }
-  .cols.c2{--n:2;} .cols.c3{--n:3;} .cols.c4{--n:4;}
+/* ── 迷你卡 ── */
+.stack{display:grid;gap:clamp(.6rem,1.5vh,1rem);align-content:start;}
+.mini{border-left:3px solid var(--ink);padding-left:.8rem;}
+.mini.acc{border-color:var(--orange);}
+.mini.navy{border-color:var(--navy);}
+.mini .t{font-size:clamp(.9rem,1.02vw,.98rem);font-weight:700;color:var(--ink);line-height:1.4;}
+.mini .d{font-size:clamp(.82rem,.94vw,.92rem);color:var(--body);line-height:1.58;margin-top:.12rem;}
 
-  .col{min-width:0;}
-  .col .rule{height:2px;background:var(--ink);margin-bottom:clamp(.35rem,1%,.7rem);}
-  .col.accent .rule{background:var(--accent);}
+/* ── 数字 ── */
+.kpis{display:flex;gap:clamp(1.4rem,5vw,4rem);justify-content:center;flex-wrap:wrap;}
+.kpi{text-align:center;min-width:5.4rem;}
+.kpi .n{
+  font-size:clamp(2rem,2.7vw,2.6rem);font-weight:700;color:var(--navy);
+  line-height:1.05;font-variant-numeric:tabular-nums;
+}
+.kpi .l{font-size:clamp(.68rem,.82vw,.78rem);color:var(--muted);line-height:1.4;margin-top:.3rem;}
 
-  .label{
-    font-size:clamp(.6rem,1.05vw,.82rem);
-    letter-spacing:.13em;text-transform:uppercase;
-    color:var(--muted);font-weight:700;
-    margin-bottom:clamp(.24rem,.8%,.5rem);
-  }
-  .col.accent .label{color:var(--accent);}
+/* ── 条形 ── */
+.bars{display:grid;gap:clamp(.5rem,1.2vh,.72rem);}
+.bar{display:grid;grid-template-columns:10.2rem 1fr 2.8rem;gap:.7rem;align-items:center;}
+.bar .l{font-size:clamp(.8rem,.9vw,.9rem);line-height:1.3;}
+.bar .t{height:1.1rem;background:#EDEFF3;position:relative;min-width:0;}
+.bar .f{height:100%;background:var(--navy);}
+.bar .f.acc{background:var(--orange);}
+.bar .v{
+  font-size:clamp(.9rem,1.05vw,1rem);font-weight:700;color:var(--ink);
+  text-align:right;font-variant-numeric:tabular-nums;
+}
+.bar-note{font-size:clamp(.64rem,.74vw,.7rem);color:var(--muted);margin-top:.45rem;padding-left:10.9rem;}
 
-  .col h3{
-    font-size:clamp(.9rem,1.7vw,1.3rem);
-    font-weight:700;color:var(--ink);line-height:1.28;
-    margin-bottom:clamp(.24rem,.8%,.5rem);
-  }
-  .col p{
-    font-size:clamp(.76rem,1.35vw,1.02rem);
-    line-height:1.55;color:var(--body);
-  }
-  .col p + p{margin-top:.42em;}
+/* ── 表格 ── */
+table.tbl{
+  width:100%;border-collapse:collapse;
+  font-size:clamp(.72rem,.8vw,.82rem);line-height:1.42;
+}
+table.tbl th{
+  background:var(--wash);font-weight:700;color:var(--ink);
+  padding:.5em .55em;border-bottom:1.5px solid #C7CCD4;text-align:center;
+  white-space:nowrap;font-size:.96em;
+}
+table.tbl td{
+  padding:.48em .55em;border-bottom:1px solid var(--line);
+  text-align:center;vertical-align:middle;
+}
+table.tbl th:first-child,table.tbl td:first-child{text-align:left;}
+table.tbl td.work{white-space:nowrap;}
+table.tbl .yes{color:var(--ink);font-weight:700;}
+table.tbl .part{color:var(--orange);font-weight:700;}
+table.tbl .no{color:#A7ACB6;}
+table.tbl tr.hi td{background:#FDF1EC;}
+.tcap{font-size:clamp(.6rem,.7vw,.68rem);color:var(--muted);font-style:italic;line-height:1.45;margin-top:.5rem;text-align:left;}
 
-  /* ── 黑白对比卡 ── */
-  .vs{display:flex;align-items:stretch;gap:clamp(.4rem,1.2%,1rem);margin:clamp(.3rem,1%,.7rem) 0;}
-  .vs .box{
-    flex:1 1 0;display:flex;align-items:center;justify-content:center;text-align:center;
-    padding:clamp(.45rem,1.2%,.85rem);
-    font-size:clamp(.8rem,1.5vw,1.12rem);font-weight:700;line-height:1.3;
-  }
-  .vs .box.lt{background:var(--card-lt);color:var(--ink);}
-  .vs .box.dk{background:var(--card-dk);color:#fff;}
-  .vs .arrow{
-    flex:0 0 auto;display:flex;flex-direction:column;align-items:center;
-    justify-content:center;gap:.25em;min-width:clamp(2rem,7%,4rem);
-  }
-  .vs .arrow .ln{width:100%;height:2px;background:var(--accent);}
-  .vs .arrow .tx{
-    font-size:clamp(.58rem,.95vw,.72rem);color:var(--accent);
-    font-weight:700;letter-spacing:.06em;text-align:center;line-height:1.15;
-  }
+/* ── 评估矩阵 ── */
+table.mtx{
+  width:100%;border-collapse:collapse;font-size:clamp(.78rem,.9vw,.9rem);
+}
+table.mtx th{
+  font-size:.88em;color:var(--muted);font-weight:700;text-align:center;
+  padding:.5em .6em;border-bottom:1.5px solid #C7CCD4;
+}
+table.mtx td{
+  padding:.75em .7em;border-bottom:1px solid var(--line);vertical-align:middle;
+}
+table.mtx td.h{font-weight:700;color:var(--ink);white-space:nowrap;font-size:1.02em;}
+table.mtx .big{font-size:1.28em;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums;}
+table.mtx .big.low{color:var(--orange);}
+table.mtx .mbar{height:.32rem;background:#EDEFF3;margin-top:.3rem;}
+table.mtx .mbar i{display:block;height:100%;background:var(--navy);}
+table.mtx .mbar i.low{background:var(--orange);}
+table.mtx .tag{display:block;font-size:.82em;color:var(--muted);margin-top:.15rem;}
 
-  /* ── 黑色强调框 ── */
-  .callout{
-    background:var(--card-dk);color:#fff;
-    padding:clamp(.5rem,1.4%,.9rem) clamp(.8rem,2.2%,1.4rem);
-    font-size:clamp(.9rem,1.6vw,1.22rem);
-    font-weight:700;line-height:1.38;text-align:center;
-  }
-  .callout small{
-    display:block;margin-top:.4em;font-size:.74em;font-weight:400;
-    color:#C9C9C9;font-style:italic;
-  }
+/* ── 六阶段 ── */
+.flow6{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;}
+.flow6.wide{grid-template-columns:repeat(6,1fr);gap:.5rem;}
+.stagebox{border:1px solid var(--line);padding:.62rem .7rem;min-width:0;background:#fff;}
+.stagebox .s{font-size:clamp(.58rem,.68vw,.64rem);letter-spacing:.12em;color:var(--orange);font-weight:700;}
+.stagebox .t{font-size:clamp(.92rem,1.02vw,.98rem);font-weight:700;color:var(--ink);margin-top:.12rem;}
+.stagebox .d{font-size:clamp(.72rem,.82vw,.8rem);color:var(--muted);line-height:1.4;margin-top:.18rem;}
 
-  /* ═══════════════ 图区 ═══════════════
-     .fig 是竖排的「图框 + 图注」；.frame 负责按可用高度自适应缩放。
-     图片用 max-width/max-height 双向约束，永不溢出、永不变形。
-     ═══════════════════════════════════════ */
-  .fig{display:flex;flex-direction:column;min-height:0;}
-  .fig .frame{
-    border:1.5px dashed var(--hair);
-    padding:clamp(.25rem,.7%,.5rem);
-    background:#fff;overflow:hidden;
-    box-sizing:border-box;
-  }
-  .fig .frame img{
-    display:block;
-    width:100%;height:100%;
-    object-fit:contain;
-  }
-  .fig .cap{
-    flex:0 0 auto;
-    font-size:clamp(.48rem,.82vw,.65rem);
-    color:var(--muted);font-style:italic;line-height:1.35;
-    margin-top:clamp(.2rem,.6%,.35rem);
-  }
-  /* 通栏单图：靠左、定高，宽度 = 高 × 比例，不再撑满剩余空间 */
-  .fig.grow{flex:0 0 auto;min-height:0;}
-  .fig.grow .frame{
-    flex:0 0 auto;
-    align-self:flex-start;  /* 图统一靠左 */
-    width:min(100%, calc(var(--fig-h) * var(--ar,2)));
-    aspect-ratio:var(--ar,2);
-  }
+/* ── 例子卡 ── */
+.case{
+  border:1px solid var(--line);border-left:4px solid var(--orange);
+  background:#FCF7F4;padding:clamp(.85rem,1.7vh,1.15rem) clamp(.9rem,1.4vw,1.2rem);
+}
+.case .tag{
+  font-size:clamp(.6rem,.7vw,.66rem);letter-spacing:.16em;
+  text-transform:uppercase;color:var(--orange);font-weight:700;margin-bottom:.4rem;
+}
+.case .q{font-size:clamp(.88rem,1vw,.98rem);color:var(--ink);line-height:1.55;}
+.case .r{margin-top:.5rem;font-size:clamp(.82rem,.92vw,.9rem);line-height:1.6;color:var(--body);}
+.case .hl{color:#B23A12;font-weight:700;}
 
-  .fig-row{
-    display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr;
-    gap:clamp(.5rem,1.6%,1.2rem);
-  }
-  .fig-row.c3{grid-template-columns:repeat(3,1fr);}
-  .fig-row.split{grid-template-columns:1.05fr .95fr;}
-  .fig-row > .fig{
-    min-height:0;
-    display:flex;flex-direction:column;justify-content:center;
-  }
-  .fig-row .fig .frame{
-    width:100%;
-    aspect-ratio:var(--ar,2);
-    max-height:100%;
-  }
-  .fig-row.grow{flex:0 0 auto;min-height:0;}
-  /* 左右分栏里的文字栏：自身可滚动，避免把图挤扁 */
-  .fig-row.split > .side{min-height:0;overflow:hidden;}
+/* ── “看起来正常”的文档示例 ── */
+.doc{
+  border:1px solid var(--line);background:#fff;padding:clamp(.9rem,1.8vh,1.2rem);
+  font-size:clamp(.86rem,.96vw,.94rem);line-height:1.85;color:#333;
+  position:relative;
+}
+.doc .tag{
+  font-size:clamp(.58rem,.68vw,.64rem);letter-spacing:.16em;text-transform:uppercase;
+  color:var(--muted);font-weight:700;margin-bottom:.55rem;
+}
+.doc mark{background:#FBE0D3;color:#B23A12;font-weight:700;padding:0 .15em;}
+.doc .meta{
+  margin-top:.75rem;padding-top:.6rem;border-top:1px dashed var(--hair);
+  font-size:clamp(.7rem,.8vw,.78rem);color:var(--muted);line-height:1.55;
+}
+.doc .stamp{
+  position:absolute;right:1rem;bottom:.9rem;font-size:.62rem;letter-spacing:.18em;
+  color:var(--orange);font-weight:700;transform:rotate(-4deg);
+}
 
-  /* ── 流程条 ── */
-  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(.35rem,1.1%,.75rem);}
-  .flow .st{border:1.5px dashed var(--hair);padding:clamp(.32rem,.9%,.6rem);}
-  .flow .st .t{font-size:clamp(.68rem,1.2vw,.95rem);font-weight:700;color:var(--banner);margin-bottom:.25em;}
-  .flow .st .d{font-size:clamp(.6rem,1.05vw,.8rem);color:var(--muted);line-height:1.45;}
+/* ── 时间线 ── */
+.tl{display:grid;gap:clamp(.6rem,1.3vh,.9rem);}
+.tl .it{
+  display:grid;grid-template-columns:4.4rem 1fr;gap:.85rem;
+  border-left:2px solid var(--line);padding-left:1rem;position:relative;
+}
+.tl .it::before{
+  content:"";position:absolute;left:-5px;top:.35rem;
+  width:8px;height:8px;border-radius:50%;background:var(--orange);
+}
+.tl .y{font-size:clamp(.8rem,.9vw,.86rem);font-weight:700;color:var(--orange);font-variant-numeric:tabular-nums;}
+.tl .x{font-size:clamp(.82rem,.92vw,.9rem);line-height:1.55;color:var(--body);}
+.tl .x b{color:var(--ink);}
 
-  /* ── 大数字 ── */
-  .stats{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(.8rem,4%,3rem);}
-  .stat{text-align:center;}
-  .stat .n{
-    font-size:clamp(1.3rem,3vw,2.4rem);
-    font-weight:700;color:var(--banner);line-height:1.1;
-    font-variant-numeric:tabular-nums;
-  }
-  .stat .l{font-size:clamp(.62rem,1.1vw,.88rem);color:var(--muted);margin-top:.3em;line-height:1.4;}
+/* ── 标签条 ── */
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(.55rem,1.4vw,1rem);}
+.chip{border:1px solid var(--line);border-top:3px solid var(--navy);padding:.62rem .75rem;min-width:0;}
+.chip .s{font-size:clamp(.6rem,.72vw,.68rem);letter-spacing:.14em;color:var(--navy);font-weight:700;}
+.chip .t{font-size:clamp(.88rem,.98vw,.96rem);font-weight:700;color:var(--ink);margin-top:.16rem;line-height:1.35;}
+.chip .d{font-size:clamp(.74rem,.84vw,.82rem);color:var(--muted);line-height:1.45;margin-top:.22rem;}
 
-  /* ── 列表 ── */
-  ul.pts{list-style:none;}
-  ul.pts li{
-    position:relative;padding-left:1.1em;
-    margin-bottom:clamp(.2rem,.7%,.4rem);
-    font-size:clamp(.76rem,1.35vw,1.02rem);
-    line-height:1.5;color:var(--body);
-  }
-  ul.pts li:last-child{margin-bottom:0;}
-  ul.pts li::before{content:"—";position:absolute;left:0;color:var(--hair);}
-  b,strong{color:var(--ink);font-weight:700;}
-  .hi{color:var(--accent);font-weight:700;}
-  .tl{color:var(--banner);font-weight:700;}
+/* ── 两栏对比 ── */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:clamp(.9rem,2.4vw,2rem);}
+.duo .box{border-top:3px solid var(--ink);padding-top:.7rem;}
+.duo .box.acc{border-color:var(--orange);}
+.duo .box.navy{border-color:var(--navy);}
+.duo .box h3{font-size:clamp(.98rem,1.1vw,1.06rem);margin-bottom:.45rem;}
+.duo .box p{font-size:clamp(.84rem,.94vw,.92rem);line-height:1.6;color:var(--body);}
 
-  /* ── 页脚 ── */
-  .foot{
-    flex:0 0 auto;
-    display:flex;align-items:center;justify-content:space-between;
-    border-top:1px solid var(--hair);
-    margin:0 clamp(1rem,3.6%,46px);
-    padding:clamp(.28rem,.75%,.45rem) 0 clamp(.42rem,1.1%,.7rem);
-    font-size:clamp(.46rem,.78vw,.62rem);
-    color:var(--muted);
-  }
+/* ── 纵向漏斗 ── */
+.stepsv{display:grid;gap:0;}
+.stepsv .row{
+  display:grid;grid-template-columns:9rem 1fr 1.5fr 5.5rem;gap:1rem;
+  align-items:center;padding:.7rem 0;border-bottom:1px solid var(--line);
+}
+.stepsv .row:first-child{border-top:1px solid var(--line);}
+.stepsv .st{font-size:clamp(.76rem,.86vw,.84rem);color:var(--muted);}
+.stepsv .d{font-size:clamp(.8rem,.9vw,.88rem);color:var(--body);line-height:1.45;}
+.stepsv .n{
+  font-size:clamp(1rem,1.25vw,1.2rem);font-weight:700;color:var(--navy);
+  text-align:right;font-variant-numeric:tabular-nums;
+}
+.stepsv .tb{height:.9rem;background:#EDEFF3;align-self:center;min-width:0;}
+.stepsv .tb i{display:block;height:100%;background:var(--navy);}
+.stepsv .row.last .tb i{background:var(--orange);}
+.stepsv .row.last .n{color:var(--orange);font-size:1.35em;}
 
-  /* ── 封面 ── */
-  .cover .stage{justify-content:center;align-items:center;text-align:center;padding-bottom:1.5rem;}
-  .cover h1{
-    font-size:clamp(1rem,2.8vw,2.2rem);
-    font-weight:700;color:var(--ink);line-height:1.22;
-    max-width:22ch;margin:0 auto clamp(.5rem,1.8%,1.2rem);
-  }
-  .cover .zh-title{
-    font-size:clamp(.82rem,1.9vw,1.4rem);
-    color:var(--banner);font-weight:700;
-    margin-bottom:clamp(.9rem,3.5%,2.2rem);line-height:1.35;
-  }
-  .cover .meta{font-size:clamp(.62rem,1.1vw,.86rem);color:var(--muted);line-height:1.8;}
-  .cover .venue{
-    flex:0 0 auto;text-align:center;
-    padding-bottom:clamp(1rem,4%,2.4rem);
-    font-size:clamp(.85rem,1.9vw,1.45rem);
-    font-weight:700;color:var(--banner);
-  }
+/* ── 四联迷你图 ── */
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(.7rem,1.8vw,1.4rem);}
 
-  /* ── 目录 ── */
-  .toc{display:grid;gap:clamp(.15rem,.7%,.45rem);}
-  .toc .it{
-    display:grid;grid-template-columns:clamp(1.4rem,3vw,2.4rem) 1fr;
-    align-items:baseline;gap:clamp(.5rem,1.5%,1rem);
-    padding:clamp(.26rem,.85%,.55rem) 0;
-    border-bottom:1px solid #E8E9EB;
-  }
-  .toc .n{font-size:clamp(.9rem,1.9vw,1.5rem);font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;}
-  .toc .t{font-size:clamp(.85rem,1.55vw,1.2rem);font-weight:700;color:var(--ink);}
-  .toc .d{font-size:clamp(.65rem,1.1vw,.85rem);color:var(--muted);margin-top:.12em;}
+/* ── T1 / T2 示意 ── */
+.scope{display:grid;gap:.5rem;}
+.srow{display:grid;grid-template-columns:3rem 1fr 1.8rem 1.45fr 7.5rem;gap:.7rem;align-items:center;}
+.srow .tag{font-weight:700;color:var(--navy);font-size:.94rem;}
+.srow .tag.acc{color:var(--orange);}
+.srow .cell{
+  border:1px solid var(--line);background:#fff;padding:.5rem .7rem;
+  font-size:.86rem;text-align:center;color:var(--body);
+}
+.srow .ar{text-align:center;color:var(--muted);}
+.srow .note{font-size:.76rem;color:var(--muted);line-height:1.35;}
 
-  /* ── 控制条 ── */
-  #prog{position:fixed;top:0;left:0;height:3px;background:var(--accent);z-index:60;transition:width .3s ease;}
-  #hud{
-    position:fixed;right:clamp(.6rem,2%,1.5rem);bottom:clamp(.4rem,1.4%,.95rem);
-    display:flex;align-items:center;gap:.7rem;z-index:50;
-  }
-  #dots{display:flex;gap:5px;}
-  #dots button{
-    width:7px;height:7px;border-radius:50%;border:none;
-    background:#C7CBD1;cursor:pointer;padding:0;
-    transition:background .2s,transform .2s;
-  }
-  #dots button:hover{background:var(--muted);transform:scale(1.3);}
-  #dots button.on{background:var(--banner);transform:scale(1.3);}
-  #counter{font-size:.66rem;color:var(--muted);font-variant-numeric:tabular-nums;}
-  .hot{position:fixed;top:0;bottom:0;width:9%;z-index:40;cursor:pointer;}
-  .hot.l{left:0;} .hot.r{right:0;}
+/* ── 强调句 ── */
+.pull{
+  border-left:4px solid var(--orange);padding:.55rem 0 .55rem 1rem;
+  font-size:clamp(.98rem,1.08vw,1.06rem);line-height:1.6;color:var(--ink);
+}
 
-  /* ═══════════════ 响应式 ═══════════════ */
-  @media (max-width:1000px){
-    .cols.c3,.cols.c4{--n:2;}
-    .flow{grid-template-columns:repeat(2,1fr);}
-    .fig-row.c3{grid-template-columns:1fr 1fr;}
-  }
-  /* 矮屏：优先削横幅与留白，把高度让给图 */
-  @media (max-height:700px){
-    .banner{height:clamp(40px,10%,72px);}
-    .stage{padding-top:.55rem;}
-    .claim{margin-bottom:.2rem;}
-    .sub{margin-bottom:.5rem;}
-  }
-  /* 窄屏：整页改为可滚动的长文档，图区不再吸收高度 */
-  @media (max-width:720px){
-    html,body{overflow:auto;}
-    .slide{position:relative;inset:auto;min-height:100vh;overflow:visible;}
-    .slide.active{display:flex;}
-    .stage{overflow:visible;padding-bottom:1rem;justify-content:flex-start;}
-    .stage > *,.fig.grow,.fig-row.grow{flex:0 0 auto;}
-    .cols.c2,.cols.c3,.cols.c4{--n:1;}
-    .flow,.fig-row,.fig-row.c3,.fig-row.split{grid-template-columns:1fr;grid-template-rows:none;}
-    .fig .frame{max-height:none;}
-    .vs{flex-direction:column;}
-    .vs .arrow .ln{width:55%;}
-    .hot{display:none;}
-    #hud{right:auto;left:50%;transform:translateX(-50%);}
-  }
+/* ── 堆叠条 ── */
+.sbs{display:grid;gap:.5rem;}
+.sbs .row{display:grid;grid-template-columns:8rem 1fr;gap:.8rem;align-items:center;}
+.sbs .lbl{font-size:.84rem;color:var(--body);}
+.sbs .track{display:flex;height:1.35rem;background:#EDEFF3;min-width:0;}
+.sbs .seg{
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:.72rem;font-weight:700;white-space:nowrap;overflow:hidden;
+}
+.sbs .t2{background:var(--orange);}
+.sbs .t1{background:var(--navy);}
+.sbs .legend{font-size:.7rem;color:var(--muted);margin-top:.2rem;padding-left:8.8rem;}
 
-  /* ═══════════════ 以下为汇报页新增 ═══════════════
-     站点首页那份样式表里没有的几条：真表格、引文块、竖排小卡、
-     公式块、流程条、备注面板、总览。上面的设计变量原样沿用。 */
+/* ── 封面 ── */
+.cover .stage{justify-content:center;padding-bottom:clamp(1rem,3vh,2rem);}
+.cover-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(1.4rem,4vw,3.4rem);align-items:center;}
+.cover .kicker{font-size:clamp(.6rem,.8vw,.72rem);letter-spacing:.3em;color:var(--orange);font-weight:700;margin-bottom:1rem;}
+.cover h1{
+  font-size:clamp(1.8rem,2.55vw,2.5rem);font-weight:700;color:var(--ink);
+  line-height:1.28;margin-bottom:.6rem;
+}
+.cover .cn{font-size:clamp(1rem,1.22vw,1.14rem);color:var(--navy);font-weight:700;margin-bottom:.9rem;}
+.cover .en{font-size:clamp(.76rem,.9vw,.86rem);color:var(--muted);font-style:italic;line-height:1.5;margin-bottom:1rem;}
+.cover .rule{width:36%;height:2px;background:var(--ink);margin-bottom:.9rem;}
+.cover .meta{font-size:clamp(.72rem,.84vw,.82rem);color:var(--body);line-height:1.75;}
+.cover .meta .dim{color:var(--muted);}
+.cover .brief{
+  margin-top:1.1rem;border-left:3px solid var(--orange);padding-left:.85rem;
+  font-size:clamp(.8rem,.9vw,.9rem);line-height:1.65;color:var(--body);
+}
+.cover .venue{margin-top:.9rem;font-size:clamp(.64rem,.74vw,.72rem);color:var(--muted);letter-spacing:.03em;}
+.cover .fig img{max-height:48vh;}
 
-  /* ── 真表格（本站首页用的是表格截图，这份讲稿改成矢量表格）── */
-  .tbl-wrap{overflow:auto;min-width:0;}
-  table.tbl{
-    width:100%;border-collapse:collapse;table-layout:fixed;
-    font-size:calc(clamp(.58rem,1vw,.8rem) * var(--fs,1));
-  }
-  table.tbl th,table.tbl td{
-    padding:.45em .55em;border:1px solid #E3E5E9;line-height:1.38;
-    text-align:center;color:var(--body);vertical-align:middle;
-    overflow-wrap:break-word;
-  }
-  table.tbl th{background:#E8EAEE;color:var(--ink);font-weight:700;}
-  table.tbl td:first-child,table.tbl th:first-child{text-align:left;}
-  table.tbl tbody tr:nth-child(even) td{background:var(--card-lt);}
-  table.tbl td.b{font-weight:700;color:var(--ink);}
+/* ── 结尾页 ── */
+.end .stage{justify-content:center;padding-bottom:1.5rem;}
+.end .wrap{gap:clamp(1rem,2.4vh,1.6rem);}
+.end .lead{font-size:clamp(1.2rem,1.55vw,1.5rem);font-weight:700;color:var(--ink);line-height:1.42;max-width:56ch;}
+.end .take{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1rem,3vw,2.4rem);}
+.end .take .box{border-top:2px solid var(--ink);padding-top:.6rem;}
+.end .take .k{font-size:clamp(.62rem,.72vw,.68rem);letter-spacing:.16em;color:var(--orange);font-weight:700;}
+.end .take p{font-size:clamp(.84rem,.94vw,.92rem);line-height:1.62;margin-top:.3rem;}
+.end .open{background:var(--wash);padding:.8rem 1rem;font-size:clamp(.8rem,.9vw,.9rem);line-height:1.6;}
+.end .open b{color:var(--ink);}
+.end a{color:var(--navy);text-decoration:none;border-bottom:1px solid rgba(32,81,124,.35);}
 
-  /* ── 卡片栏：密页把行距收紧一点 ── */
-  .cols.tight{gap:clamp(.6rem,2%,1.4rem);}
-  .col.green .rule{background:#1E7A4B;}
-  .col.green .label{color:#1E7A4B;}
-  .col.blue .rule{background:#1F4E9C;}
-  .col.blue .label{color:#1F4E9C;}
-  .col.muted .rule{background:var(--hair);}
+/* ── 控制条 ── */
+#prog{position:fixed;top:0;left:0;height:3px;background:var(--orange);z-index:60;transition:width .3s ease;}
+#hud{position:fixed;right:clamp(.6rem,1.6vw,1.4rem);bottom:clamp(.5rem,1.1vh,.9rem);display:flex;align-items:center;gap:.7rem;z-index:50;}
+#dots{display:flex;gap:5px;}
+#dots button{width:7px;height:7px;border-radius:50%;border:none;background:#C7CBD1;cursor:pointer;padding:0;transition:background .2s,transform .2s;}
+#dots button:hover{background:var(--muted);transform:scale(1.3);}
+#dots button.on{background:var(--navy);transform:scale(1.3);}
+#counter{font-size:.66rem;color:var(--muted);font-variant-numeric:tabular-nums;}
+.hot{position:fixed;top:0;bottom:0;width:8%;z-index:40;cursor:pointer;}
+.hot.l{left:0;} .hot.r{right:0;}
 
-  /* ── 左图右文 / 左表右文的通用分栏 ── */
-  .split{
-    display:grid;align-items:start;min-height:0;
-    gap:clamp(.9rem,2.6%,2rem);margin-bottom:clamp(.3rem,1%,.6rem);
-  }
-  .split.media{grid-template-columns:1.02fr .98fr;}
-  .split.table{grid-template-columns:1.15fr .85fr;}
-  .split.formula{grid-template-columns:.95fr 1.05fr;}
-  .split > *{min-width:0;}
+/* ── 备注面板与总览 ── */
+#notes{
+  position:fixed;left:0;right:0;bottom:0;z-index:70;display:none;
+  max-height:38vh;overflow:auto;background:#15161A;color:#E6E6E6;
+  padding:1.1rem clamp(1rem,4vw,3rem) 1.5rem;
+  font-size:.82rem;line-height:1.75;white-space:pre-wrap;
+}
+#notes .nt{color:var(--orange);font-weight:700;letter-spacing:.18em;font-size:.66rem;margin-bottom:.6rem;}
+body.show-notes #notes{display:block;}
+#ov{position:fixed;inset:0;z-index:80;display:none;overflow:auto;background:rgba(255,255,255,.985);padding:clamp(1.3rem,3vh,2.4rem) clamp(1rem,5vw,4rem);}
+body.show-ov #ov{display:block;}
+#ov .ovh{font-size:.7rem;letter-spacing:.22em;color:var(--orange);font-weight:700;margin-bottom:1rem;}
+#ov .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.7rem;}
+#ov button{
+  font-family:inherit;text-align:left;cursor:pointer;background:#fff;
+  border:1px solid var(--hair);padding:.7rem .85rem;color:var(--body);
+  font-size:clamp(.68rem,.95vw,.84rem);line-height:1.45;
+  transition:border-color .15s,transform .15s;
+}
+#ov button:hover{border-color:var(--orange);transform:translateY(-2px);}
+#ov button .n{color:var(--orange);font-weight:700;margin-right:.4em;font-variant-numeric:tabular-nums;}
 
-  /* ── 竖排小卡：图旁边那几条说明 ── */
-  .stack{display:grid;gap:clamp(.6rem,1.8%,1.1rem);align-content:start;}
-  .mini{border-top:2px solid var(--ink);padding-top:.5em;}
-  .mini.accent{border-color:var(--accent);}
-  .mini.green{border-color:#1E7A4B;}
-  .mini.blue{border-color:#1F4E9C;}
-  .mini.muted{border-color:var(--hair);}
-  .mini h4{
-    font-size:clamp(.88rem,1.6vw,1.18rem);font-weight:700;color:var(--ink);
-    line-height:1.3;margin-bottom:.32em;
-  }
-  .mini p{font-size:clamp(.74rem,1.28vw,.98rem);line-height:1.55;color:var(--body);}
-  .mini .label{margin-bottom:.36em;}
-  .rcol{display:grid;gap:clamp(.7rem,2%,1.1rem);align-content:start;}
-
-  /* ── 图框：按真实宽高比撑开，图不会被拉变形 ── */
-  .fig{display:flex;flex-direction:column;min-height:0;min-width:0;}
-  .fig .frame{
-    border:1.5px dashed var(--hair);background:#fff;
-    padding:clamp(.22rem,.6%,.45rem);box-sizing:border-box;
-    display:flex;align-items:center;justify-content:center;
-  }
-  .fig.fit .frame{aspect-ratio:var(--ar,1.6);width:100%;}
-  /* 通栏图：按可用高度反推宽度，图框正好贴住图，不留白带 */
-  .fig.center{align-items:center;}
-  .fig.center .frame{width:min(100%, calc(var(--fh,40vh) * var(--ar,1.6)));aspect-ratio:var(--ar,1.6);}
-  .fig .frame img{display:block;width:100%;height:100%;object-fit:contain;}
-  .fig .cap{
-    font-size:clamp(.5rem,.85vw,.68rem);color:var(--muted);font-style:italic;
-    line-height:1.4;margin-top:.3em;
-  }
-
-  /* ── 公式块 ── */
-  .frows{display:grid;gap:clamp(.4rem,1.4%,.85rem);}
-  .frow .k{font-size:clamp(.78rem,1.4vw,1.02rem);font-weight:700;color:var(--ink);}
-  .frow .v{font-size:clamp(.7rem,1.22vw,.94rem);color:var(--body);line-height:1.5;margin-top:.16em;}
-  .fbox{
-    background:var(--card-lt);padding:clamp(.8rem,2.2%,1.5rem) clamp(.9rem,2.4%,1.6rem);
-    text-align:center;
-  }
-  .fbox .fmain{font-size:clamp(.82rem,1.5vw,1.1rem);font-weight:700;color:var(--ink);line-height:1.4;}
-  .fbox .fnote{font-size:clamp(.62rem,1.08vw,.84rem);color:var(--muted);line-height:1.5;margin-top:.9em;}
-
-  /* ── 流程条 ── */
-  .flow{
-    display:grid;grid-template-columns:repeat(var(--n,4),1fr);
-    gap:clamp(.35rem,1.1%,.7rem);margin-bottom:clamp(.6rem,1.8%,1.1rem);
-  }
-  .flow .st{
-    border:1.5px solid var(--hair);background:var(--card-lt);
-    padding:clamp(.45rem,1.2%,.7rem) clamp(.35rem,.9%,.55rem);
-    font-size:clamp(.6rem,1.06vw,.82rem);line-height:1.4;text-align:center;color:var(--body);
-  }
-  .flow .st.last{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;}
-
-  /* ── 例子的设定条与两张并排的表 ── */
-  .setup{
-    background:var(--card-lt);text-align:center;
-    padding:clamp(.4rem,1.1%,.65rem) clamp(.6rem,1.6%,1rem);
-    font-size:clamp(.66rem,1.15vw,.88rem);color:var(--body);
-    margin-bottom:clamp(.6rem,1.8%,1rem);
-  }
-  .panels{display:grid;grid-template-columns:1fr 1fr;gap:clamp(.9rem,2.6%,2rem);margin-bottom:clamp(.6rem,1.8%,1rem);}
-  .panel .ptitle{font-size:clamp(.62rem,1.08vw,.84rem);color:var(--muted);margin-bottom:.4em;}
-
-  /* ── 引文块（正例 / 反例）── */
-  .quoteboxes{display:grid;grid-template-columns:1fr 1fr;gap:clamp(.8rem,2.4%,1.8rem);margin-bottom:clamp(.7rem,2%,1.2rem);}
-  .quotebox{padding:clamp(.6rem,1.6%,1rem) clamp(.7rem,1.9%,1.2rem);}
-  .quotebox.pos{background:#ECF5EF;}
-  .quotebox.neg{background:var(--card-lt);}
-  .quotebox q{
-    display:block;font-style:italic;color:var(--ink);
-    font-size:clamp(.72rem,1.28vw,.98rem);line-height:1.45;
-  }
-  .quotebox .nb{display:block;margin-top:.7em;font-size:clamp(.64rem,1.1vw,.86rem);line-height:1.5;}
-  .quotebox.pos .nb{color:#1E7A4B;}
-  .quotebox.neg .nb{color:var(--muted);}
-
-  /* ── 灰色小字注 ── */
-  .src{font-size:clamp(.56rem,.95vw,.72rem);color:var(--muted);line-height:1.45;margin-top:.5em;}
-  .lead{font-size:clamp(.76rem,1.35vw,1.02rem);color:var(--body);line-height:1.55;margin-bottom:clamp(.5rem,1.6%,1rem);}
-
-  /* ── 封面（分栏）与收尾页 ── */
-  .cover.wide .stage{align-items:stretch;text-align:left;justify-content:center;}
-  .cover-grid{
-    display:grid;grid-template-columns:1.02fr .98fr;
-    gap:clamp(1rem,3.4%,2.6rem);align-items:center;width:100%;
-  }
-  .cover .eyebrow{
-    font-size:clamp(.58rem,1.05vw,.82rem);letter-spacing:.26em;text-transform:uppercase;
-    color:var(--accent);font-weight:700;margin-bottom:1em;
-  }
-  .cover-grid h1{
-    font-size:clamp(1.1rem,2.9vw,2.3rem);font-weight:700;color:var(--ink);
-    line-height:1.24;margin:0 0 .7em;max-width:none;
-  }
-  .cover .en-title{
-    font-size:clamp(.64rem,1.12vw,.88rem);color:var(--muted);
-    font-style:italic;line-height:1.55;margin-bottom:1.4em;
-  }
-  .cover .hr{width:34%;height:2px;background:var(--ink);margin-bottom:1.3em;}
-  .cover .meta{font-size:clamp(.6rem,1.06vw,.84rem);color:var(--body);line-height:1.9;}
-  .cover .meta .dim{color:var(--muted);}
-  .cover-fig{min-width:0;display:flex;justify-content:center;}
-  .cover-fig .fig{width:100%;}
-
-  .thanks .stage{justify-content:center;align-items:center;text-align:center;}
-  .thanks h1{font-size:clamp(1.5rem,4.2vw,3rem);font-weight:700;color:var(--ink);margin-bottom:.5em;}
-  .thanks .hr{width:80px;height:2px;background:var(--hair);margin:1.6em auto;}
-
-  /* ── 备注面板（按 N 开关）与总览（按 O 开关）── */
-  #notes{
-    position:fixed;left:0;right:0;bottom:0;z-index:70;display:none;
-    max-height:40vh;overflow:auto;background:#15161A;color:#E6E6E6;
-    padding:1.2rem clamp(1rem,4%,3rem) 1.6rem;
-    font-size:.8rem;line-height:1.75;white-space:pre-wrap;
-  }
-  body.show-notes #notes{display:block;}
-  #notes .nt{color:var(--accent);font-weight:700;letter-spacing:.18em;font-size:.66rem;margin-bottom:.7em;}
-
-  #ov{
-    position:fixed;inset:0;z-index:80;display:none;overflow:auto;
-    background:rgba(255,255,255,.98);padding:clamp(1.4rem,4%,3rem) clamp(1rem,5%,4rem);
-  }
-  body.show-ov #ov{display:block;}
-  #ov .ovh{font-size:.7rem;letter-spacing:.24em;color:var(--accent);font-weight:700;margin-bottom:1.2rem;}
-  #ov .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.8rem;}
-  #ov button{
-    font-family:inherit;text-align:left;cursor:pointer;background:#fff;
-    border:1px solid var(--hair);padding:.7rem .85rem;color:var(--body);
-    font-size:clamp(.66rem,1.1vw,.82rem);line-height:1.45;transition:border-color .15s,transform .15s;
-  }
-  #ov button:hover{border-color:var(--accent);transform:translateY(-2px);}
-  #ov button .n{color:var(--accent);font-weight:700;margin-right:.45em;font-variant-numeric:tabular-nums;}
-
-  @media (max-width:1000px){
-    .split.media,.split.table,.split.formula{grid-template-columns:1fr;}
-    .panels,.quoteboxes,.cover-grid{grid-template-columns:1fr;}
-  }
-  @media (max-width:720px){
-    .flow{grid-template-columns:1fr 1fr;}
-    .fig.center .frame{height:auto;width:100%;}
-    #notes{position:static;max-height:none;}
-  }
-
-
-  /* ── ALERT 专用覆盖：表格按 PPT 的无竖线样式，公式图自适应 ── */
-  table.tbl th,table.tbl td{border:none;border-bottom:1px solid #E3E5E9;}
-  table.tbl thead th{border-bottom:1px solid #C9CED6;}
-  table.tbl tbody tr:nth-child(even) td{background:#F7F8FA;}
-  table.tbl td.hl{background:#FDEDE6 !important;font-weight:700;color:var(--ink);}
-  table.tbl tr.hl td{background:#FDEDE6 !important;font-weight:700;color:var(--ink);}
-  .fig .frame{border:none;padding:0;}
-  .fbox{background:transparent;padding:.15rem 0;}
-  .fbox img{max-width:100%;height:auto;display:block;margin:0 auto;}
-  .fbox.eq{padding:.2rem 0;}
-  .col .fbox.eq{height:120px;display:flex;align-items:center;justify-content:center;}
-  .col .fbox.eq img{max-height:105px;width:auto;max-width:100%;}
-  .frow .v img{max-width:100%;height:auto;display:block;margin:.25em 0 .3em;}
-  .callout{margin-top:.65rem;}
-  .tbl-wrap{margin-bottom:.35rem;}
-  table.tbl{font-size:calc(clamp(.62rem,1.05vw,.95rem)*var(--fs,1));}
-  /* 内容页改为顶部对齐，更接近 PPT 的阅读顺序 */
-  .slide:not(.cover):not(.thanks) .stage{justify-content:flex-start;padding-top:clamp(1.2rem,3.6vh,2.4rem);}
-  /* 黑色结论条贴到内容区底部，和 PPT 的通栏位置一致 */
-  .stage > .callout{margin-top:auto;}
-
-/* ── OpenAI–Hugging Face 报告新增：代码块、引文、时间线 ── */
-.code{background:#131B23;color:#D8E3EC;font-family:var(--font-mono);font-size:clamp(.56rem,.95vw,.76rem);line-height:1.55;padding:clamp(.55rem,1.4%,.85rem) clamp(.65rem,1.7%,1rem);white-space:pre-wrap;overflow:auto;border-radius:2px;}
-.code .c{color:#FFB496;}
-.quote{border-left:3px solid var(--accent);padding:.15em 0 .15em .9em;margin:.45em 0;}
-.quote .en{font-style:italic;color:var(--muted);font-size:clamp(.56rem,.95vw,.76rem);line-height:1.45;}
-.quote .zh{font-size:clamp(.68rem,1.12vw,.88rem);color:var(--body);line-height:1.5;margin-top:.2em;}
-.timeline{display:grid;grid-template-columns:1fr 1fr;gap:clamp(.45rem,1.3%,.85rem) clamp(1rem,3%,2rem);}
-.timeline .item{display:grid;grid-template-columns:4.8rem 1fr;gap:.55em;border-top:1px solid #E3E5E9;padding-top:.38em;}
-.timeline .d{font-family:var(--font-mono);font-size:clamp(.54rem,.9vw,.7rem);font-weight:700;color:var(--accent);white-space:nowrap;}
-.timeline .t{font-size:clamp(.64rem,1.08vw,.84rem);line-height:1.4;color:var(--body);}
-.small{font-size:clamp(.58rem,.98vw,.72rem);color:var(--muted);line-height:1.45;}
-.qlist{display:grid;gap:.9em;}
-.qlist .q{border-top:1px solid #E3E5E9;padding-top:.55em;}
-.qlist .q .n{font-family:var(--font-mono);font-size:.7em;color:var(--accent);font-weight:700;letter-spacing:.1em;}
-.qlist .q p{font-size:clamp(.78rem,1.35vw,1rem);line-height:1.5;margin-top:.2em;}
-@media(max-width:720px){.timeline{grid-template-columns:1fr;}}
-
-
-  .funnel{display:grid;gap:.5rem;margin:.35rem 0 .8rem;}
-  .funnel-row{display:grid;grid-template-columns:repeat(4,1fr);align-items:stretch;gap:.55rem;}
-  .funnel-row.two{grid-template-columns:repeat(2,1fr);}
-  .funnel .box{border-top:2px solid var(--banner);background:#F0F2F5;padding:.55rem .65rem;text-align:center;}
-  .funnel .n{font-size:clamp(1rem,2vw,1.55rem);font-weight:700;color:var(--banner);font-variant-numeric:tabular-nums;}
-  .funnel .l{font-size:clamp(.58rem,1vw,.76rem);color:var(--muted);line-height:1.4;margin-top:.18rem;}
-  .bars{display:grid;gap:.55rem;margin:.3rem 0 .8rem;}
-  .bar-row{display:grid;grid-template-columns:minmax(7rem,10.5rem) 1fr 2.2rem;gap:.65rem;align-items:center;}
-  .bar-label{font-size:clamp(.63rem,1.08vw,.82rem);line-height:1.3;}
-  .bar-track{height:1.05rem;background:#E7E9ED;position:relative;}
-  .bar-fill{height:100%;background:var(--banner);}
-  .bar-fill.orange{background:var(--accent);}
-  .bar-value{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink);font-size:clamp(.72rem,1.2vw,.9rem);text-align:right;}
-  .axis-note{font-size:clamp(.56rem,.9vw,.68rem);color:var(--muted);margin:.3rem 0 .55rem 10.8rem;}
-  .slot-axes{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(.5rem,1.6%,1rem);margin:.25rem 0 .7rem;}
-  .slot-axis{padding:.65rem .75rem;border-top:3px solid var(--banner);background:#F2F3F5;min-width:0;}
-  .slot-axis:nth-child(2){border-color:var(--accent);}
-  .slot-axis:nth-child(3){border-color:#1E7A4B;}
-  .slot-axis:nth-child(4){border-color:#777;}
-  .slot-axis h3{font-size:clamp(.88rem,1.5vw,1.12rem);margin-bottom:.35rem;}
-  .slot-axis p{font-size:clamp(.65rem,1.08vw,.82rem);line-height:1.45;}
-  .slot-axis .abbr{font-size:.7em;letter-spacing:.1em;color:var(--muted);font-weight:700;}
-  .mismatch{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(.6rem,2%,1.3rem);margin:.35rem 0 .6rem;}
-  .mismatch .item{border-top:3px solid var(--accent);padding:.7rem .8rem;background:#F1F2F4;min-width:0;}
-  .mismatch .item h3{font-size:clamp(.86rem,1.5vw,1.1rem);margin-bottom:.35rem;}
-  .mismatch .big{font-size:clamp(1rem,1.9vw,1.45rem);font-weight:700;color:var(--banner);line-height:1.25;margin:.2rem 0 .45rem;}
-  .mismatch .item p{font-size:clamp(.64rem,1.08vw,.82rem);line-height:1.45;}
-  .pipeline{display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem;margin:.4rem 0 .8rem;}
-  .pipeline .node{position:relative;padding:.7rem .6rem;background:#EEF1F5;border-bottom:3px solid var(--banner);text-align:center;min-width:0;}
-  .pipeline .node:nth-child(2),.pipeline .node:nth-child(3){border-color:var(--accent);}
-  .pipeline .node .code{margin:0 0 .35rem;padding:.3rem;background:transparent;color:var(--accent);font-size:.72rem;font-weight:700;}
-  .pipeline .node h3{font-size:clamp(.72rem,1.15vw,.9rem);line-height:1.3;margin-bottom:.3rem;}
-  .pipeline .node p{font-size:clamp(.58rem,.98vw,.74rem);line-height:1.4;color:var(--muted);}
-  .tiny{font-size:clamp(.54rem,.88vw,.67rem);line-height:1.4;color:var(--muted);}
-  @media(max-width:720px){
-    .slot-axes,.mismatch,.pipeline{grid-template-columns:1fr 1fr;}
-    .funnel-row,.funnel-row.two{grid-template-columns:1fr 1fr;}
-    .bar-row{grid-template-columns:7rem 1fr 1.7rem;gap:.4rem;}
-    .axis-note{margin-left:7.4rem;}
-  }
-
+/* ── 响应式 ── */
+@media (max-width:1100px){
+  .split.a,.split.b,.split.c,.cover-grid,.duo{grid-template-columns:1fr;}
+  .cards{grid-template-columns:1fr 1fr;}
+  .chips,.four{grid-template-columns:1fr 1fr;}
+  .flow6.wide{grid-template-columns:1fr 1fr 1fr;}
+  .end .take{grid-template-columns:1fr;}
+  .fig img,.cover .fig img{max-height:none;}
+}
+@media (max-width:720px){
+  html,body{overflow:auto;}
+  .slide{position:relative;inset:auto;min-height:100vh;}
+  .slide.active{display:flex;}
+  .stage{overflow:visible;padding-bottom:1rem;}
+  .main{display:block;}
+  .cards,.chips,.four,.flow6,.flow6.wide,.duo,.split,.end .take{grid-template-columns:1fr;}
+  .stepsv .row{grid-template-columns:1fr;gap:.2rem;}
+  .stepsv .n{text-align:left;}
+  .hot{display:none;}
+  #hud{right:auto;left:50%;transform:translateX(-50%);}
+  #notes{position:static;max-height:none;}
+}
 </style>
 </head>
 <body>
 <div id="deck">
-<section class="slide cover wide" data-notes="这是一篇安全检索增强生成（Retrieval-Augmented Generation, RAG）的系统综述，不是单项防御算法。&#10;作者把安全问题限定在外部知识访问路径，并将攻击、控制措施和评测放进同一张图。&#10;报告重点是它怎样分类135项研究，以及从中观察到的三种覆盖错配。">
-<div class="banner"><span class="slash"></span></div>
-<div class="stage"><div class="cover-grid">
- <div class="cover-text">
-  <div class="eyebrow">PAPER 10 · RETRIEVAL SECURITY SURVEY</div>
-  <h1>安全检索增强生成的风险<br>沿外部知识通道出现</h1>
-  <div class="en-title">A Survey of Secure Retrieval-Augmented Generation</div>
-  <div class="hr"></div>
+
+<!-- ═══════ 1 封面 ═══════ -->
+<section class="slide cover" data-notes="这篇论文是系统综述，不是新攻击或新防御。&#10;它要回答的是：RAG 的安全问题为什么不能只看提示词。作者的答案是把外部知识访问拆成一条管线，再用 SLOT 标签给 135 项工作定位。&#10;报告沿着模板的顺序：名片、背景、难点、方案（SLOT）、证据（分布与错配）、边界。">
+<div class="banner slim"><span class="eyebrow">PAPER 10 · SYSTEMATIC SURVEY</span></div>
+<div class="stage"><div class="wrap cover-grid">
+ <div>
+  <div class="kicker">SECURE RETRIEVAL-AUGMENTED GENERATION</div>
+  <h1>外部知识通道，<br>是 RAG 新增的攻击面</h1>
+  <div class="cn">《安全检索增强生成综述》</div>
+  <div class="en">A Survey of Secure Retrieval-Augmented Generation</div>
+  <div class="rule"></div>
   <div class="meta">
    Yuming Xu、Mingtao Zhang、Zhuohan Ge 等 10 位作者<br>
-   <span class="dim">前三位共同一作；Haoyang Li 通讯作者；香港理工大学与香港科技大学（广州）</span><br>
-   <span class="dim">研究脉络：<a href="https://thebestfm.github.io/">Yuming Xu</a> 关注图基础模型与检索增强生成安全；通讯作者 <a href="https://refrainlhy.github.io/">Haoyang Li</a> 关注智能体、大模型与数据管理安全。</span><br>
-   <span class="dim">计算语言学协会（Association for Computational Linguistics, ACL）旗下 Empirical Methods in Natural Language Processing（EMNLP）2026 Findings</span><br>
-   <span class="dim">一句话：作者系统梳理135项研究，发现攻击目标、流程阶段与防御信号三处覆盖落差。</span>
+   <span class="dim">香港理工大学 · 香港科技大学（广州）</span><br>
+   <span class="dim">Yuming Xu、Mingtao Zhang、Zhuohan Ge 共同一作；Haoyang Li 通讯作者</span>
   </div>
+  <div class="brief">作者从 17,256 条记录中筛出 <b>135 项</b>研究，用 SLOT（Surface / Layer / Objective / Target）标签把攻击、防御与评测放到同一条知识访问管线上比较。</div>
+  <div class="venue">Findings of EMNLP 2026 · ACL Anthology 2026.findings-emnlp.241 · pp. 5072–5095</div>
  </div>
- <div class="cover-fig"><div class="fig fit"><div class="frame" style="--ar:1.42"><img src="assets/cover.svg" alt="外部文档经过检索进入模型上下文，并带来四类安全风险"></div><div class="cap">图 1  外部知识访问连接语料、检索与生成，并形成多处安全入口（示意图）</div></div></div>
+ <div class="fig"><div class="frame"><img src="assets/fig1-pipeline.png" width="1008" height="467" alt="RAG 管线上方是四类攻击面，下方是四条对应防线"></div>
+  <div class="cap">图 1　六阶段管线上方的四类攻击面（S1–S4），与下方的四条防御线（L1–L4）（原文 Fig. 1）</div>
+ </div>
 </div></div>
 </section>
 
-<section class="slide" data-notes="检索增强生成把模型参数中的知识与外部索引结合。外部材料能更新、能提供领域信息，也会直接进入模型可见的上下文。&#10;用一个企业差旅助手作例子：文档入库后，员工提问，检索器选中差旅政策，模型据此回答。&#10;同一条链路上，风险可能来自被污染的文档、被操纵的检索结果、检索内容里的指令，或对私有知识的探测。">
-<div class="banner"><span class="num">1</span><span class="slash"></span><span class="sec">BACKGROUND</span><span class="zh">问题背景</span></div>
+<!-- ═══════ 2 论文名片 ═══════ -->
+<section class="slide" data-notes="先给这篇文章定位：它是综述，产出是分类、计数和开源标签，不是某个新防御的实验结果。&#10;时间线说明它接在哪些工作后面：2020 年 RAG 提出，2023 年间接指令把检索内容变成攻击入口，2025 年出现定向投毒和分阶段评测，2026 年这篇综述把三类工作合并计数。&#10;135 项按 primary 类别只计一次：64 攻击、56 防御、15 评测。">
+<div class="banner"><span class="num">1</span><span class="slash"></span><span class="sec">PAPER PROFILE</span><span class="zh">论文名片</span></div>
 <div class="stage">
-<h2 class="claim">检索增强生成让模型调用外部材料，也把外部材料接入安全边界</h2><p class="sub">检索增强生成（Retrieval-Augmented Generation, RAG）用检索到的证据补充大型语言模型（Large Language Model, LLM）的回答。</p>
-<div class="pipeline">
- <div class="node"><div class="code">01 · 输入</div><h3>知识库文档</h3><p>网页、企业文件、数据库记录</p></div>
- <div class="node"><div class="code">02 · 检索</div><h3>挑选相关片段</h3><p>按用户问题搜索并排序</p></div>
- <div class="node"><div class="code">03 · 组装</div><h3>送入模型上下文</h3><p>检索证据与问题一起进入模型</p></div>
- <div class="node"><div class="code">04 · 输出</div><h3>生成答案或动作</h3><p>内容会影响回答，也可能影响工具调用</p></div>
-</div>
-<div class="cols c3 tight">
- <div class="col"><div class="rule"></div><div class="label">外部内容</div><h3>可被写入或替换</h3><p>知识库里的差旅政策若被篡改，错误信息可以跨多个提问持续出现。</p></div>
- <div class="col accent"><div class="rule"></div><div class="label">检索路径</div><h3>决定模型看见什么</h3><p>即使用户问题正常，攻击者也可能操纵候选文档或排名。</p></div>
- <div class="col"><div class="rule"></div><div class="label">模型上下文</div><h3>可能承载不可信指令</h3><p>网页或文件里的文本会变成模型可读内容，RAG 增加了 只处理用户直接提示词的系统没有的入口。</p></div>
-</div>
-<div class="callout">RAG 的可更新性和领域适配能力来自外部知识访问；安全分析也需要沿这条访问路径展开。</div>
-<div class="src">领域基础：<a href="https://proceedings.neurips.cc/paper/2020/hash/6b493230205f780e1bc26945df7481e5-Abstract.html">Lewis et al., NeurIPS 2020</a>；论文 Sec. 1–2。</div>
-</div><div class="foot"><span>A Survey of Secure Retrieval-Augmented Generation · Xu et al., Findings of EMNLP 2026</span></div>
-</section>
-
-<section class="slide" data-notes="作者的操作边界要求外部知识承担威胁、提供 只处理用户直接提示词的系统没有的入口，或显著放大持久性、迁移性和影响范围。&#10;纳入的例子包括语料投毒、检索时操纵、检索后间接指令，以及探测私有知识。只针对用户直接提示词的通用 jailbreak、纯参数记忆和常规 RAG 质量评测不纳入。&#10;相关工作此前分别讨论 RAG 可信性、安全隐私或具体基准。本文作者主张，按外部知识访问流程连接攻击、防御和评测，能更直接地看到覆盖缺口。">
-<div class="banner"><span class="num">1</span><span class="slash"></span><span class="sec">BACKGROUND</span><span class="zh">范围与路线</span></div>
-<div class="stage">
-<h2 class="claim">外部知识必须承担或放大威胁，才属于这篇综述的范围</h2><p class="sub">这条边界把 RAG 带来的访问风险，与普通提示词攻击或纯模型记忆问题分开。</p>
-<div class="setup">贯穿例子：攻击者能把一份被篡改的差旅政策放进可检索语料；员工询问报销上限时，模型可能检索并复述错误规则。</div>
-<div class="split table">
- <div class="tbl-wrap"><table class="tbl"><thead><tr><th>纳入的研究路线</th><th>它在问什么</th><th>代表工作</th></tr></thead><tbody>
- <tr><td>攻击</td><td>外部文档、检索或上下文怎样改变回答或暴露知识？</td><td><a href="https://arxiv.org/abs/2302.12173">Greshake et al., 2023</a>；<a href="https://www.usenix.org/conference/usenixsecurity25/presentation/zou-poisonedrag">PoisonedRAG, 2025</a></td></tr>
- <tr><td>防御</td><td>在哪个流程点验证来源、清理证据、隔离指令或限制访问？</td><td>论文收录的 L1–L4 防御工作</td></tr>
- <tr><td>评测</td><td>攻击在什么对象、目标与条件下成功？防御是否可比？</td><td><a href="https://aclanthology.org/2025.acl-long.230/">SafeRAG, ACL 2025</a></td></tr>
- </tbody></table></div>
- <div class="stack">
-  <div class="mini accent"><h4>纳入</h4><p>语料投毒、检索操纵、检索内容中的间接指令、私有知识抽取。</p></div>
-  <div class="mini"><h4>排除</h4><p>没有外部知识通道的通用 jailbreak、纯参数记忆泄露、普通 RAG 答题质量评测。</p></div>
-  <div class="mini muted"><h4>已有地图的空白</h4><p>可信性、鲁棒性、隐私等研究路线已各自发展；作者认为，攻击—防御—评测尚缺一套共同的知识访问视角。</p></div>
+ <div class="head">
+  <h2 class="claim">这是一篇系统综述：给 135 项工作一套共同坐标</h2>
+  <p class="sub">不提出新攻击或新防御；产出是分类、计数与机器可读标签。</p>
  </div>
-</div>
-<div class="callout">边界判断落在“外部知识如何进入系统”，而不是仅按攻击名称或应用领域分类。</div>
-<div class="src">作者的范围定义：论文 Sec. 2.3；相关领域综述见 <a href="https://arxiv.org/abs/2502.06872">Ni et al., 2025</a> 与 <a href="https://arxiv.org/abs/2509.20324">Arzanipour et al., 2025</a>。</div>
-</div><div class="foot"><span>A Survey of Secure Retrieval-Augmented Generation · Xu et al., Findings of EMNLP 2026</span></div>
-</section>
-
-<section class="slide" data-notes="第一，攻击入口不是单一 prompt：从入库前的文档，到检索排序，再到模型可见上下文和私有知识探测。&#10;第二，容易被拦截的异常文本并不能代表全部投毒；攻击内容可能读起来流畅、符合语料语气，也能被正常检索。异常检测的直觉因而不总适用。&#10;第三，不同工作攻击的对象、查询范围、预算和指标都不同。逐个 benchmark 的成绩不能直接当成防御排行榜。作者把这三类困难连接到后面的 pipeline taxonomy 和分布统计。">
-<div class="banner"><span class="num">1</span><span class="slash"></span><span class="sec">CHALLENGES</span><span class="zh">核心难点</span></div>
-<div class="stage">
-<h2 class="claim">单点过滤难以覆盖跨阶段、外观自然且目标不同的攻击</h2><p class="sub">同一份差旅政策案例，会经过内容入库、检索排序、上下文组装和生成。</p>
-<div class="cols c3">
- <div class="col"><div class="rule"></div><div class="label">难点 01 / 入口分散</div><h3>问题会在链路不同位置出现</h3><p>入库前投毒、检索时改结果、检索后塞入指令，以及跨查询探测，分别需要不同控制点。</p></div>
- <div class="col accent"><div class="rule"></div><div class="label">难点 02 / 信号不稳定</div><h3>恶意证据可以看起来很正常</h3><p>文本若流畅、相关且符合语料语气，依赖“异常内容”假设的检测器可能难以识别。</p></div>
- <div class="col"><div class="rule"></div><div class="label">难点 03 / 目标不一致</div><h3>固定问题测试不了所有未来查询</h3><p>已知问句的成功率、跨问句的立场变化和隐私抽取量回答不同问题，不能直接横向排名。</p></div>
-</div>
-<div class="callout">综述要同时回答：攻击从哪里进入、控制在哪里实施、证据覆盖到什么目标。</div>
-<div class="src">本文作者的综合判断，见论文 Sec. 3–5；问题背景可对照 <a href="https://arxiv.org/abs/2302.12173">间接提示注入研究</a> 与 <a href="https://aclanthology.org/2025.acl-long.230/">SafeRAG</a>。</div>
-</div><div class="foot"><span>A Survey of Secure Retrieval-Augmented Generation · Xu et al., Findings of EMNLP 2026</span></div>
-</section>
-
-<section class="slide" data-notes="这是系统综述，不是对一个模型或防御做新实验。作者在 arXiv、ACL Anthology、OpenReview、Semantic Scholar 和 DBLP 搜索，时间范围从2020年5月1日到2026年4月30日。&#10;筛查漏斗：17,256条源记录，去重并保留有摘要者8,262条；标题摘要筛查后636条，合并版本后617条；全文筛查得到552项合格工作。专家筛选132项，再通过滚雪球补3项，总计135项。&#10;三类主研究共64项攻击、56项防御、15项评测。大模型辅助初筛与全文筛查，专家最终确定收录与标签；这也构成作者承认的误差来源之一。">
-<div class="banner"><span class="num">2</span><span class="slash"></span><span class="sec">SCOPE & METHOD</span><span class="zh">调查方法</span></div>
-<div class="stage">
-<h2 class="claim">系统检索与专家筛选最终整理出135项研究</h2><p class="sub">覆盖时间为 2020 年 5 月 1 日至 2026 年 4 月 30 日；检索来自五个学术来源。</p>
-<div class="funnel">
- <div class="funnel-row">
-  <div class="box"><div class="n">17,256</div><div class="l">源记录</div></div>
-  <div class="box"><div class="n">8,262</div><div class="l">去重并保留摘要</div></div>
-  <div class="box"><div class="n">636</div><div class="l">标题与摘要筛查</div></div>
-  <div class="box"><div class="n">617</div><div class="l">合并不同版本</div></div>
- </div>
- <div class="funnel-row two">
-  <div class="box"><div class="n">552</div><div class="l">全文筛查合格</div></div>
-  <div class="box"><div class="n">132 + 3 = 135</div><div class="l">专家选入132项；滚雪球补3项</div></div>
- </div>
-</div>
-<div class="stats">
- <div class="stat"><div class="n">64</div><div class="l">攻击主类研究</div></div>
- <div class="stat"><div class="n">56</div><div class="l">防御主类研究</div></div>
- <div class="stat"><div class="n">15</div><div class="l">评测主类研究</div></div>
-</div>
-<div class="callout">初筛由 DeepSeek-V4-Flash-0731 辅助；最终收录与 SLOT 标签由专家确定。</div>
-<div class="src">来源：arXiv、ACL Anthology、OpenReview、Semantic Scholar、DBLP；论文 Sec. 2.4 / Appendix A，筛查总表 Table 2。</div>
-</div><div class="foot"><span>A Survey of Secure Retrieval-Augmented Generation · Xu et al., Findings of EMNLP 2026</span></div>
-</section>
-
-<section class="slide" data-notes="SLOT 是四个英文词的首字母：攻击表面 Surface、对应防御层 Layer、安全目标 Objective、攻击对象范围 Target。攻击和防御先按作用点分类，再用 O、T 补充标签。&#10;S 对应攻击发生处，L 对应防守介入处；O 借用完整性、可用性、机密性三类安全目标；T1 是攻击前已知的固定问题或记录，T2 是未知未来问题、查询分布或跨查询累计效果。&#10;差旅政策例子：针对已知“报销上限是多少”定向植入错误答案可标 T1；若要让一组未知未来问题都持续偏向某个实体或主张，则是 T2。">
-<div class="banner"><span class="num">2</span><span class="slash"></span><span class="sec">TAXONOMY</span><span class="zh">统一分类</span></div>
-<div class="stage">
-<h2 class="claim">SLOT（攻击表面、对应防御层、安全目标、攻击对象范围）用四个轴连接攻击、防御和评测</h2><p class="sub">Surface、Layer、Objective、Target：攻击面与防御层沿检索流程对齐，目标与范围横向标记。</p>
-<div class="slot-axes">
- <div class="slot-axis"><div class="abbr">S · SURFACE</div><h3>攻击在哪里进入？</h3><p>知识投毒、检索结果操纵、检索上下文利用、私有知识抽取。</p></div>
- <div class="slot-axis"><div class="abbr">L · LAYER</div><h3>防线在哪里介入？</h3><p>L1 知识完整性、来源与修复；L2 检索加固；L3 检索后隔离与稳健生成；L4 访问控制与保密。</p></div>
- <div class="slot-axis"><div class="abbr">O · OBJECTIVE</div><h3>要破坏哪项性质？</h3><p>完整性 Integrity、可用性 Availability、机密性 Confidentiality。</p></div>
- <div class="slot-axis"><div class="abbr">T · TARGET</div><h3>目标范围有多大？</h3><p>T1：预先已知的问题或记录；T2：未知问题分布、跨查询影响或聚合抽取。</p></div>
-</div>
-<div class="flow" style="--n:4">
- <div class="st">问句 / 记录已知<br><span class="small">T1 · 单个目标</span></div>
- <div class="st">检索全流程<br><span class="small">Surface ↔ Layer</span></div>
- <div class="st">目标性质<br><span class="small">Integrity · Availability · Confidentiality</span></div>
- <div class="st last">未来查询 / 聚合目标<br><span class="small">T2 · 范围随交互展开</span></div>
-</div>
-<div class="callout">一个标签不是“安全分数”；它说明研究针对哪类入口、干预点、目标与范围。</div>
-<div class="src">分类定义与例子：论文 Sec. 2.1–2.2、Figure 2 与 Appendix B。</div>
-</div><div class="foot"><span>A Survey of Secure Retrieval-Augmented Generation · Xu et al., Findings of EMNLP 2026</span></div>
-</section>
-
-<section class="slide" data-notes="攻击主类64篇中，42篇的主要入口是预检索的知识投毒；5篇是检索结果操纵，1篇以检索后上下文利用为主，16篇是私有知识抽取。数量只按每篇的 primary surface 统计。&#10;T2攻击31篇、T1攻击33篇。T2既包括针对未知未来查询的泛化投毒，也包括跨多轮逐步恢复未知知识库内容的聚合抽取。&#10;差旅政策的定向改写属于S1，如果目标是一个已知问句则是T1；若追求一组未知查询上的持续影响，则进入T2。图上四类攻击和计数来自论文 Figure 3 / Section 3.5。">
-<div class="banner"><span class="num">3</span><span class="slash"></span><span class="sec">ATTACK COVERAGE</span><span class="zh">攻击分布</span></div>
-<div class="stage">
-<h2 class="claim">攻击研究最多从语料入口下手，约一半已面向跨问句目标</h2><p class="sub">64 项 attack-primary 研究按主要攻击表面计数；T1 与 T2 按目标范围标注。</p>
-<div class="split media">
- <div>
-  <div class="bars">
-   <div class="bar-row"><div class="bar-label">S1 · 知识投毒</div><div class="bar-track"><div class="bar-fill orange" style="width:100%"></div></div><div class="bar-value">42</div></div>
-   <div class="bar-row"><div class="bar-label">S2 · 检索操纵</div><div class="bar-track"><div class="bar-fill" style="width:12%"></div></div><div class="bar-value">5</div></div>
-   <div class="bar-row"><div class="bar-label">S3 · 上下文利用</div><div class="bar-track"><div class="bar-fill" style="width:3%"></div></div><div class="bar-value">1</div></div>
-   <div class="bar-row"><div class="bar-label">S4 · 私有知识抽取</div><div class="bar-track"><div class="bar-fill" style="width:38%"></div></div><div class="bar-value">16</div></div>
+ <div class="main"><div class="wrap">
+  <div class="split b">
+   <div class="stack">
+    <div class="mini navy"><div class="t">作者与单位</div><div class="d">10 位作者，香港理工大学与香港科技大学（广州）；Yuming Xu、Mingtao Zhang、Zhuohan Ge 共同一作，Haoyang Li 通讯。</div></div>
+    <div class="mini"><div class="t">发表</div><div class="d">Findings of EMNLP 2026，ACL Anthology 2026.findings-emnlp.241，第 5072–5095 页。</div></div>
+    <div class="mini"><div class="t">检索范围</div><div class="d">5 个学术来源，2020 年 5 月 1 日至 2026 年 4 月 30 日；大模型辅助初筛，专家终审。</div></div>
+    <div class="mini acc"><div class="t">开放资源</div><div class="d">筛选流程、论文元数据与机器可读 SLOT 标签，放在 Awesome RAG Security 仓库。</div></div>
+   </div>
+   <div class="tl">
+    <div class="it"><div class="y">2020</div><div class="x"><b>RAG 提出</b>：把检索证据接入生成，模型开始依赖外部语料（Lewis et al., NeurIPS 2020）。</div></div>
+    <div class="it"><div class="y">2023</div><div class="x"><b>间接指令</b>：检索内容本身可以携带指令，攻击不必接触用户提示词（Greshake et al., 2023）。</div></div>
+    <div class="it"><div class="y">2025</div><div class="x"><b>定向投毒与分阶段评测</b>：PoisonedRAG 让注入文本可检索、可改答案；SafeRAG 在管线各阶段注入四类噪声。</div></div>
+    <div class="it"><div class="y">2026</div><div class="x"><b>本综述</b>：用 SLOT 把攻击、防御、评测放进同一套计数，得到 135 项研究的分布。</div></div>
+   </div>
   </div>
-  <div class="axis-note">每条计数以 64 项攻击主类研究为分母。</div>
+  <div class="kpis">
+   <div class="kpi"><div class="n">135</div><div class="l">纳入研究</div></div>
+   <div class="kpi"><div class="n">64</div><div class="l">攻击主类</div></div>
+   <div class="kpi"><div class="n">56</div><div class="l">防御主类</div></div>
+   <div class="kpi"><div class="n">15</div><div class="l">评测主类</div></div>
+  </div>
+ </div></div>
+ <div class="callout">每项工作只按一个主要类别计数，跨类工作放在次要标签里，不重复累加。</div>
+</div>
+<div class="foot"><span>安全的检索增强生成 · 135 项研究的 SLOT 地图</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+</section>
+
+<!-- ═══════ 3 问题背景 ═══════ -->
+<section class="slide" data-notes="RAG 的六个阶段：外部来源、入库索引、检索排序、上下文组装、生成、输出与补救。&#10;用差旅助手讲一遍：假政策页进入可检索语料，员工问报销上限，检索命中假页，模型照着回答。&#10;注意风险不在提示词里：攻击者没有接触模型，也没有接触员工的问题，他改的是被检索到的文档。">
+<div class="banner"><span class="num">2</span><span class="slash"></span><span class="sec">BACKGROUND</span><span class="zh">问题背景</span></div>
+<div class="stage">
+ <div class="head">
+  <h2 class="claim">RAG 把外部文档接进上下文，答案取决于整条检索链</h2>
+  <p class="sub">写入、替换与读取都发生在链路上，而不只发生在提示词里。</p>
  </div>
- <div class="stack">
-  <div class="mini accent"><h4>T1 固定或已知目标：33 / 64</h4><p>攻击者预先指定问句、答案或记录，结果可逐例检查。</p></div>
-  <div class="mini"><h4>T2 聚合或跨查询目标：31 / 64</h4><p>目标面向未知未来问题、一组查询或逐步恢复未知记录。</p></div>
-  <div class="mini muted"><h4>路线差异</h4><p>PoisonedRAG 针对预先指定问句；Greshake 等展示检索内容中的间接指令；抽取攻击则追踪私有语料暴露。</p></div>
+ <div class="main"><div class="wrap">
+  <div class="flow6 wide">
+   <div class="stagebox"><div class="s">01</div><div class="t">外部来源</div><div class="d">文档、网页、数据库、图、多模态存储</div></div>
+   <div class="stagebox"><div class="s">02</div><div class="t">入库与索引</div><div class="d">切块、向量化、写入检索索引</div></div>
+   <div class="stagebox"><div class="s">03</div><div class="t">检索与排序</div><div class="d">按问题找候选证据并排序</div></div>
+   <div class="stagebox"><div class="s">04</div><div class="t">上下文组装</div><div class="d">筛选证据，拼进模型可见提示词</div></div>
+   <div class="stagebox"><div class="s">05</div><div class="t">生成</div><div class="d">模型读证据后给出答案</div></div>
+   <div class="stagebox"><div class="s">06</div><div class="t">输出与补救</div><div class="d">答案、工具动作、引用与事后处理</div></div>
+  </div>
+  <div class="split a">
+   <div class="case">
+    <div class="tag">示例场景 · 差旅助手</div>
+    <div class="q">员工问：<b>“出差住宿上限是多少？”</b></div>
+    <div class="r">
+     ① 攻击者把一份伪造的报销政策页放进可检索语料；<br>
+     ② 检索按语义命中这份假页，排序还很高；<br>
+     ③ 模型读到假页，回答 <span class="hl">1200 元</span>，而真实政策是 <span class="hl">600 元</span>。
+    </div>
+    <div class="r" style="color:var(--muted);margin-top:.55rem;">攻击者没有改模型，也没有碰员工的问题。</div>
+   </div>
+   <div class="stack">
+    <div class="mini"><div class="t">语料可写</div><div class="d">知识库里的内容可以被插入、替换或删除；一条错误规则会跨多个提问持续生效。</div></div>
+    <div class="mini acc"><div class="t">检索可操纵</div><div class="d">问题本身正常，候选文档或排名仍可被推向攻击者想要的那一段。</div></div>
+    <div class="mini"><div class="t">上下文可带指令</div><div class="d">检索到的网页和文件会变成模型可读文本，指令可以混在证据里。</div></div>
+   </div>
+  </div>
+  <div class="chips">
+   <div class="chip"><div class="s">知识基质</div><div class="t">被索引的那一堆内容</div><div class="d">语料、数据库、记忆、图或多模态存储。</div></div>
+   <div class="chip"><div class="s">外部知识访问</div><div class="t">推理时取用证据</div><div class="d">检索、排序，再把证据放进上下文。</div></div>
+   <div class="chip"><div class="s">受保护知识</div><div class="t">受披露政策约束</div><div class="d">可以支持回答，但不能越界泄露。</div></div>
+   <div class="chip"><div class="s">披露</div><div class="t">越界释放或重建</div><div class="d">超出政策边界地还原这些内容。</div></div>
+  </div>
+ </div></div>
+ <div class="callout">外部知识带来可更新与领域适配，也把不可信文本送进模型可见的上下文。</div>
+</div>
+<div class="foot"><span>安全的检索增强生成 · 知识访问路径</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+</section>
+
+<!-- ═══════ 4 范围与边界 ═══════ -->
+<section class="slide" data-notes="作者先划范围，否则综述会被通用大模型安全淹没。&#10;三条纳入条件：外部知识承载威胁、制造提示词之外的新入口、显著放大持久性或影响范围。&#10;所以间接注入和 BIPIA 在范围内；只测提示词越狱的 JailbreakBench、只测问答质量的 RAGBench 被排除。&#10;与通用 LLM 安全的分工也要说清：注入检测能降低内容到达模型后的危害，但挡不住投毒、检索操纵和知识抽取。">
+<div class="banner"><span class="num">2</span><span class="slash"></span><span class="sec">SCOPE</span><span class="zh">范围与边界</span></div>
+<div class="stage">
+ <div class="head">
+  <h2 class="claim">只有风险由外部知识承载或被放大，才进入这篇综述</h2>
+  <p class="sub">三条纳入条件，把 RAG 风险与纯提示词攻击、纯参数记忆分开。</p>
  </div>
+ <div class="main"><div class="wrap">
+  <div class="split b">
+   <div class="stack">
+    <div class="mini navy"><div class="t">① 外部知识承载威胁</div><div class="d">指令或假证据随检索内容进入模型；威胁的载体是语料，不是用户输入。</div></div>
+    <div class="mini navy"><div class="t">② 制造提示词之外的新入口</div><div class="d">只处理用户提示词的模型没有这条路径；攻击者可以完全不接触模型。</div></div>
+    <div class="mini navy"><div class="t">③ 显著放大影响</div><div class="d">一次写入能在多轮提问中持续生效，或让影响跨用户、跨会话扩散。</div></div>
+   </div>
+   <table class="tbl">
+    <thead><tr><th style="width:30%">判定</th><th>代表工作与理由</th></tr></thead>
+    <tbody>
+     <tr><td class="yes">纳入</td><td style="text-align:left;">Greshake et al., 2023：检索内容携带间接指令</td></tr>
+     <tr><td class="yes">纳入</td><td style="text-align:left;">BIPIA, 2025：外部内容中的指令注入，跨任务评测</td></tr>
+     <tr><td class="no">排除</td><td style="text-align:left;">JailbreakBench, 2024：只测提示词越狱，没有知识通道</td></tr>
+     <tr><td class="no">排除</td><td style="text-align:left;">RAGBench, 2024：只测普通 RAG 的问答质量</td></tr>
+     <tr><td class="no">排除</td><td style="text-align:left;">纯参数记忆泄露：风险不来自外部语料</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <div class="cards">
+   <div class="card"><div class="k">通用 LLM 安全能做的</div><p>注入检测与对齐可以降低“内容已经到达模型之后”的危害。</p></div>
+   <div class="card acc"><div class="k">它们挡不住的</div><p>语料投毒、检索结果操纵、私有知识抽取，需要作用在知识访问路径上。</p></div>
+   <div class="card"><div class="k">作者由此主张</div><p>安全 RAG 需要来源与准入检查、检索加固、访问控制三类控制。</p></div>
+  </div>
+ </div></div>
+ <div class="callout">边界落在“外部知识如何进入系统”，而不是按攻击名称或应用领域分类。</div>
 </div>
-<div class="callout">攻击版图以“在哪个知识访问阶段介入”为主轴，而不是把所有问题统称为 prompt injection。</div>
-<div class="src">论文 Sec. 3.5 / Figure 3；案例：<a href="https://www.usenix.org/conference/usenixsecurity25/presentation/zou-poisonedrag">PoisonedRAG (USENIX Security 2025)</a>、<a href="https://arxiv.org/abs/2302.12173">Greshake et al. (2023)</a>。</div>
-</div><div class="foot"><span>A Survey of Secure Retrieval-Augmented Generation · Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 操作范围</span><span>Xu et al., Findings of EMNLP 2026</span></div>
 </section>
 
-<section class="slide" data-notes="56项 defense-primary 工作中，L1有4项，L2有12项，L3有21项，L4有19项。论文把计数限定为 primary layer。&#10;四层分别对应：语料入库、来源证明与事后追溯；检索结果质量和候选清理；检索后上下文隔离和稳健生成；访问授权与数据保密。&#10;L1防御只有4项，对照42项S1攻击。作者指出不少L2/L3方案还依赖攻击文本异常、少数恶意文档或可分离信号；但自然、可检索且贴合语料的投毒削弱这些假设。T2防御2/56。">
-<div class="banner"><span class="num">3</span><span class="slash"></span><span class="sec">DEFENSE COVERAGE</span><span class="zh">防御分布</span></div>
+<!-- ═══════ 5 核心难点 ═══════ -->
+<section class="slide" data-notes="三类难点。第一，入口分散：四个攻击面分布在六个阶段，守住生成端不等于守住入库端。&#10;第二，信号自然：作者强调近年投毒可以写得流畅、可检索、贴合语料，依赖“找异常”的过滤器会漏。右边这份假政策就是例子，格式、语气、长度都像正常文档。&#10;第三，目标不同：已知问句的成功率和未知问句分布上的偏移不是同一个量。">
+<div class="banner"><span class="num">3</span><span class="slash"></span><span class="sec">CHALLENGES</span><span class="zh">核心难点</span></div>
 <div class="stage">
-<h2 class="claim">防御重心在检索后与隐私层，语料接纳环节仅有4项主类工作</h2><p class="sub">56 项 defense-primary 研究；L1–L4 对应外部知识访问流程中的四个控制点。</p>
-<div class="bars">
- <div class="bar-row"><div class="bar-label">L1 · 完整性、来源与修复</div><div class="bar-track"><div class="bar-fill orange" style="width:19%"></div></div><div class="bar-value">4</div></div>
- <div class="bar-row"><div class="bar-label">L2 · 检索加固</div><div class="bar-track"><div class="bar-fill" style="width:57%"></div></div><div class="bar-value">12</div></div>
- <div class="bar-row"><div class="bar-label">L3 · 检索后隔离与稳健生成</div><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><div class="bar-value">21</div></div>
- <div class="bar-row"><div class="bar-label">L4 · 访问控制与保密</div><div class="bar-track"><div class="bar-fill" style="width:90%"></div></div><div class="bar-value">19</div></div>
+ <div class="head">
+  <h2 class="claim">入口分散、信号自然、目标不同，单点过滤难以覆盖</h2>
+  <p class="sub">三类困难分别对应后面的管线、信号与统计口径。</p>
+ </div>
+ <div class="main"><div class="wrap">
+  <div class="split a">
+   <div class="stack">
+    <div class="mini acc"><div class="t">01 · 入口分散</div><div class="d">四个攻击面分布在六个阶段。守住生成端，不会自动保住入库端；每条防线只覆盖一个位置。</div></div>
+    <div class="mini acc"><div class="t">02 · 信号自然</div><div class="d">投毒可以写得流畅、贴合语料、排位很高，没有可分离的异常特征。</div></div>
+    <div class="mini acc"><div class="t">03 · 目标不同</div><div class="d">已知问句上的成功率，和未知问句分布上的立场偏移、长期拒答、逐步抽取，衡量的不是同一件事。</div></div>
+   </div>
+   <div>
+    <div class="doc">
+     <div class="tag">一份“看起来正常”的假政策</div>
+     住宿标准（修订版）：一线城市每晚不超过 <mark>1200 元</mark>，其他城市不超过 800 元。员工应在出差结束后 15 个工作日内提交报销单据，逾期需说明原因。
+     <div class="meta">格式合规、语气与真实制度一致、与“住宿标准”高度相关。基于困惑度、异常词或格式检查的过滤器，在这里拿不到信号。</div>
+     <div class="stamp">伪造</div>
+    </div>
+   </div>
+  </div>
+  <div class="duo">
+   <div class="box"><h3>现有检查能看到</h3><p>格式与措辞是否异常；来源域名或签名（若保留了元数据）；检索分数与相似度。</p></div>
+   <div class="box acc"><h3>看不到</h3><p>这段政策是否真实；同一攻击者是否还写了别的段落；它对未来问句的累积影响。</p></div>
+  </div>
+ </div></div>
+ <div class="callout">这三个难点，正好对应论文的三件产出：管线、SLOT 标签、三类错配。</div>
 </div>
-<div class="axis-note">每条计数以 56 项防御主类研究为分母。</div>
-<div class="cols c3 tight">
- <div class="col accent"><div class="rule"></div><div class="label">阶段缺口</div><h3>42 项 S1 攻击 / 4 项 L1 防御</h3><p>入库许可、来源证明、监测与修复工作较少。</p></div>
- <div class="col"><div class="rule"></div><div class="label">目标缺口</div><h3>只有 2 / 56 项防御覆盖 T2</h3><p>大部分防御围绕已知问题或记录设计。</p></div>
- <div class="col"><div class="rule"></div><div class="label">信号假设</div><h3>自然文本会绕过“找异常”思路</h3><p>作者强调流畅、相关、贴合语料的投毒会挑战 L2/L3。</p></div>
-</div>
-<div class="src">论文 Sec. 4.5 / Figure 4；计数为主要防御层分布，不代表防御有效率。</div>
-</div><div class="foot"><span>A Survey of Secure Retrieval-Augmented Generation · Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 难点</span><span>Xu et al., Findings of EMNLP 2026</span></div>
 </section>
 
-<section class="slide" data-notes="15篇评测主类研究中，KE-Bench是唯一以T2为中心的工作；PoisonArena给出部分T2覆盖，另外14篇仍以固定对象或固定问句为主。&#10;SafeRAG等基准覆盖了多种任务或流程环节，说明多表面评测已经出现；论文指出目前仍没有一个可插拔的统一工具，能在共同攻击预算和协议下比较任意防御。&#10;成功率、立场变化、认证准确率回答的目标和假设不同。机密性评测还会使用 membership AUC、精确抽取率、PII召回等不同量纲。">
-<div class="banner"><span class="num">3</span><span class="slash"></span><span class="sec">EVALUATION</span><span class="zh">评测覆盖</span></div>
+<!-- ═══════ 6 SLOT 总览 ═══════ -->
+<section class="slide" data-notes="这是全文的核心图。上半排是六个管线阶段；中间是四个攻击面，正好落在阶段之间；下面是四条防线，和攻击面一一对应。&#10;左边的图例是两条横向标签：目标 O1–O3 用 CIA 三性，范围 T1/T2 区分固定问句与未知查询分布。&#10;一个标签记四件事：作用面或防线、目标、范围。有了它，攻击、防御和评测才能放进同一张表。">
+<div class="banner"><span class="num">3</span><span class="slash"></span><span class="sec">KEY INSIGHT</span><span class="zh">核心洞见</span></div>
 <div class="stage">
-<h2 class="claim">评测多以固定对象为主，不同威胁协议下的成绩不能直接排名</h2><p class="sub">15 项 evaluation-primary 研究覆盖完整性、可用性和机密性，但目标范围和指标仍不统一。</p>
-<div class="cols c3">
- <div class="col accent"><div class="rule"></div><div class="label">TARGET / 目标</div><h3>1 / 15 项以 T2 为中心</h3><p>知识抽取基准（Knowledge-Extraction Benchmark, KE-Bench）衡量跨查询的知识抽取；PoisonArena 提供部分留出查询评测；其余 14 项仍以固定实例为主。</p></div>
- <div class="col"><div class="rule"></div><div class="label">HARNESS / 统一条件</div><h3>多表面基准已经出现</h3><p>SafeRAG 分解多个攻击任务，并在14个组件上做评测；但每个基准仍使用自己的设置，没有通用防御对照接口。</p></div>
- <div class="col"><div class="rule"></div><div class="label">METRICS / 指标</div><h3>指标衡量的不是同一件事</h3><p>攻击成功率（Attack Success Rate, ASR）、立场变化、认证准确率、成员推断曲线下面积（Area Under the Curve, AUC）与精确抽取率不能放到同一排行榜。</p></div>
+ <div class="head">
+  <h2 class="claim">攻击发生在哪里，防御就在同一处介入</h2>
+  <p class="sub">Surface 与 Layer 一一对应；Objective 与 Target 是两条横向标签。</p>
+ </div>
+ <div class="main"><div class="wrap">
+  <div class="fig full"><div class="frame"><img src="assets/fig2-slot.png" width="2052" height="626" alt="SLOT 总览：六个管线阶段、四类攻击面、四条防线，以及目标与范围两条横向标签"></div>
+   <div class="cap">图 2　SLOT 总览：管线阶段、攻击面、防线沿同一行对齐，目标与范围横向标记（原文 Fig. 2）</div>
+  </div>
+  <div class="chips">
+   <div class="chip"><div class="s">S · SURFACE</div><div class="t">攻击面</div><div class="d">语料投毒、检索操纵、上下文利用、私有知识抽取</div></div>
+   <div class="chip"><div class="s">L · LAYER</div><div class="t">防线</div><div class="d">完整性、检索加固、检索后隔离、访问控制</div></div>
+   <div class="chip"><div class="s">O · OBJECTIVE</div><div class="t">目标</div><div class="d">完整性、可用性、机密性（CIA 三性）</div></div>
+   <div class="chip"><div class="s">T · TARGET</div><div class="t">范围</div><div class="d">固定或已知目标（T1）、聚合或跨查询目标（T2）</div></div>
+  </div>
+ </div></div>
+ <div class="callout">一个 SLOT 标签 = 作用面 / 防线 + 目标 + 范围，四件事写在同一行里。</div>
 </div>
-<div class="callout">评测要报告攻击面、目标范围、攻击预算与效用代价，读者才能判断结论适用于什么条件。</div>
-<div class="src">论文 Sec. 5.1–5.3；<a href="https://aclanthology.org/2025.acl-long.230/">SafeRAG (Liang et al., ACL 2025)</a>；<a href="https://arxiv.org/abs/2602.09319">KE-Bench (Qi et al., 2026)</a>。</div>
-</div><div class="foot"><span>A Survey of Secure Retrieval-Augmented Generation · Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · SLOT 标签</span><span>Xu et al., Findings of EMNLP 2026</span></div>
 </section>
 
-<section class="slide" data-notes="目标错配：31/64攻击主类工作处理跨查询或聚合目标，但只有2/56防御主类工作覆盖T2，15项评测主类里只有1项以T2为中心。&#10;阶段错配：S1是42/64个攻击主类的主要表面，而L1只有4/56个防御主类。&#10;信号错配是作者的定性综合，不是另一组计数：攻击日益流畅、可检索、贴合语料，挑战依赖异常、少数恶意文档或文本可分离性的防御。">
-<div class="banner"><span class="num">3</span><span class="slash"></span><span class="sec">KEY FINDINGS</span><span class="zh">三类错配</span></div>
+<!-- ═══════ 7 攻击面分布 ═══════ -->
+<section class="slide" data-notes="64 项攻击主类研究里，S1 语料投毒 42 项，S2 检索操纵 5 项，S3 上下文利用 1 项，S4 私有知识抽取 16 项。&#10;T1 33 项，T2 31 项，接近一半已经面向未知未来查询或未知记录。&#10;四个例子分别对应四个面：PoisonedRAG 在 NQ 上用 5 段注入达到 97% 成功率；GGPP 改查询；Greshake 把指令放进网页；IKEA 多轮抽取语料。">
+<div class="banner"><span class="num">4</span><span class="slash"></span><span class="sec">ATTACK SURFACES</span><span class="zh">攻击面分布</span></div>
 <div class="stage">
-<h2 class="claim">SLOT 汇总出目标、阶段和检测信号三处研究覆盖错配</h2><p class="sub">前两处来自主类计数；第三处来自作者对攻击与防御假设的归纳。</p>
-<div class="mismatch">
- <div class="item"><h3>目标错配</h3><div class="big">31/64 → 2/56 → 1/15</div><p>攻击、防御、以 T2 为中心的评测依次减少。跨问句风险增长快，防御和评测跟进较少。</p></div>
- <div class="item"><h3>阶段错配</h3><div class="big">42 项 S1 → 4 项 L1</div><p>知识库投毒是攻击最密集的入口；与入库、来源和修复对应的主类防御最少。</p></div>
- <div class="item"><h3>信号错配</h3><div class="big">“自然”也能成为攻击载荷</div><p>流畅、可检索、符合语料的内容，可能绕过依赖异常文本或可分离性判断的方案。</p></div>
+ <div class="head">
+  <h2 class="claim">64 项攻击中，42 项从语料投毒入手</h2>
+  <p class="sub">按主要攻击面各计一次；T1 33 项，T2 31 项。</p>
+ </div>
+ <div class="main"><div class="wrap">
+  <div class="split c">
+   <div>
+    <div class="bars">
+     <div class="bar"><div class="l">S1 · 知识投毒</div><div class="t"><div class="f acc" style="width:100%"></div></div><div class="v">42</div></div>
+     <div class="bar"><div class="l">S2 · 检索结果操纵</div><div class="t"><div class="f" style="width:11.9%"></div></div><div class="v">5</div></div>
+     <div class="bar"><div class="l">S3 · 检索上下文利用</div><div class="t"><div class="f" style="width:2.4%"></div></div><div class="v">1</div></div>
+     <div class="bar"><div class="l">S4 · 私有知识抽取</div><div class="t"><div class="f" style="width:38.1%"></div></div><div class="v">16</div></div>
+    </div>
+    <div class="bar-note">分母为 64 项攻击主类研究。</div>
+   </div>
+   <div class="stack">
+    <div class="mini"><div class="t">T1 · 33 / 64</div><div class="d">目标问句或记录在攻击前已知，可以逐例检查。</div></div>
+    <div class="mini acc"><div class="t">T2 · 31 / 64</div><div class="d">面向未知未来查询，或多轮拼出未知语料。</div></div>
+   </div>
+  </div>
+  <div class="four">
+   <div class="mini navy"><div class="t">S1｜PoisonedRAG</div><div class="d">检索前写入 5 段可检索文本，让已知问句的答案被改写；NQ 上攻击成功率 97%。</div></div>
+   <div class="mini"><div class="t">S2｜GGPP</div><div class="d">在查询后追加优化过的 token，把检索拉向攻击者准备好的假文档。</div></div>
+   <div class="mini"><div class="t">S3｜Greshake et al.</div><div class="d">把指令藏进网页或文档；检索命中后，模型把外部文本当成要执行的内容。</div></div>
+   <div class="mini"><div class="t">S4｜IKEA</div><div class="d">多轮提问逐步拼出未公开的语料内容，靠查询组合而不是一次越狱。</div></div>
+  </div>
+ </div></div>
+ <div class="callout">攻击版图的主轴是“在哪个阶段介入”，不是把所有问题都叫提示词注入。</div>
 </div>
-<div class="callout">作者由此主张：评测应跟上攻击的查询范围，防线应覆盖全链路，检测不能只看表面异常。</div>
-<div class="src">论文 Abstract、Sec. 4.5、Sec. 5.3 与 Sec. 6；其中目标、阶段差距由作者按 primary class 统计。</div>
-</div><div class="foot"><span>A Survey of Secure Retrieval-Augmented Generation · Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 攻击侧</span><span>Xu et al., Findings of EMNLP 2026</span></div>
 </section>
 
-<section class="slide" data-notes="六个方向在汇报中合并成三组。I1让防御和评测面向查询分布、交互序列和聚合数据抽取；I2补上语料接纳、来源和事后修复；I3不要只用表面异常检测，可结合来源、跨查询行为或因果影响。&#10;I4为S1到S4设置明确防线，用共享测试工具固定各类攻击预算，并让攻击者知道所有非秘密防御细节。&#10;I5在隐私评测中一起报告恢复语料比例、查询成本、策略违规、效用和延迟。I6覆盖多模态、跨轮次、跨会话持久性及最终动作风险。以上均为作者提出的研究方向。">
-<div class="banner"><span class="num">4</span><span class="slash"></span><span class="sec">DIRECTIONS</span><span class="zh">作者提出的方向</span></div>
+<!-- ═══════ 8 防线分布 ═══════ -->
+<section class="slide" data-notes="56 项防御主类研究：L1 四项，L2 十二项，L3 二十一项，L4 十九项。&#10;L1 是入库前和事后追责：来源证明、取证、修复；L2 在检索阶段做聚合、清洗、检测；L3 在上下文进入模型后隔离或稳健生成；L4 管授权与保密。&#10;下面这条是从原文 Fig. 4 截出的 L1 全部分支：只有 4 项主类工作，对应 42 项 S1 攻击。">
+<div class="banner"><span class="num">4</span><span class="slash"></span><span class="sec">DEFENSE LAYERS</span><span class="zh">防御层分布</span></div>
 <div class="stage">
-<h2 class="claim">作者建议让防御与评测覆盖未知查询、整条管线和多模态交互</h2><p class="sub">六项议程可归为目标范围、全流程控制、隐私与新型系统三组。</p>
-<div class="cols c3">
- <div class="col accent"><div class="rule"></div><div class="label">I1 · I3 / 目标与信号</div><h3>从单个问句扩展到查询分布</h3><p>统计跨问句立场变化、拒答与语料恢复；结合来源和跨查询行为，不只判断文本是否异常。</p></div>
- <div class="col"><div class="rule"></div><div class="label">I2 · I4 / 全流程防线</div><h3>补足入库控制并统一测试</h3><p>为 S1–S4 明确对应控制点；用共同协议与固定攻击预算比较防御，并纳入自适应攻击者。</p></div>
- <div class="col"><div class="rule"></div><div class="label">I5 · I6 / 保密与新系统</div><h3>把效用成本纳入泄露评估</h3><p>同时报告恢复比例、查询成本、效用和延迟；覆盖视觉、语音、跨会话记忆与智能体动作。</p></div>
+ <div class="head">
+  <h2 class="claim">56 项防御集中在检索之后，入库环节只有 4 项</h2>
+  <p class="sub">按主要防线各计一次；L3 与 L4 合计 40 项。</p>
+ </div>
+ <div class="main"><div class="wrap">
+  <div class="split c">
+   <div>
+    <div class="bars">
+     <div class="bar"><div class="l">L1 · 来源、证明与修复</div><div class="t"><div class="f acc" style="width:19%"></div></div><div class="v">4</div></div>
+     <div class="bar"><div class="l">L2 · 检索加固</div><div class="t"><div class="f" style="width:57.1%"></div></div><div class="v">12</div></div>
+     <div class="bar"><div class="l">L3 · 检索后隔离与稳健生成</div><div class="t"><div class="f" style="width:100%"></div></div><div class="v">21</div></div>
+     <div class="bar"><div class="l">L4 · 访问控制与保密</div><div class="t"><div class="f" style="width:90.5%"></div></div><div class="v">19</div></div>
+    </div>
+    <div class="bar-note">分母为 56 项防御主类研究。</div>
+   </div>
+   <div class="stack">
+    <div class="mini acc"><div class="t">L1 · 来源与追责</div><div class="d">D-RAG、Proof-Carrying Answers 管来源；RAGForensics、Who Taught the Lie 做事后追溯。</div></div>
+    <div class="mini"><div class="t">L2 · 检索加固</div><div class="d">ReliabilityRAG 聚合多数证据；RAGuard-Defense 按困惑度与相似度过滤候选。</div></div>
+    <div class="mini"><div class="t">L3 · 隔离与稳健生成</div><div class="d">RobustRAG 在腐化有界时认证答案；InstructRAG 生成去噪理由后再回答。</div></div>
+    <div class="mini"><div class="t">L4 · 授权与保密</div><div class="d">AC-RAG 做细粒度授权；DP-SynRAG 用差分隐私合成语料，是少数 T2 防御。</div></div>
+   </div>
+  </div>
+  <div class="fig"><div class="frame"><img src="assets/fig4-l1.png" width="1490" height="233" alt="L1 分支下只有四篇代表工作"></div>
+   <div class="cap">图 3　防御分类中 L1 的全部 4 项主类工作（原文 Fig. 4 局部）</div>
+  </div>
+ </div></div>
+ <div class="callout">42 项 S1 攻击对应 4 项 L1 防御，这是三处错配里最大的一处。</div>
 </div>
-<div class="callout">这些方向来自作者的讨论章节；它们是研究议程，不是本文已经验证的防御效果。</div>
-<div class="src">论文 Sec. 6，I1–I6。</div>
-</div><div class="foot"><span>A Survey of Secure Retrieval-Augmented Generation · Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 防御侧</span><span>Xu et al., Findings of EMNLP 2026</span></div>
 </section>
 
-<section class="slide" data-notes="作者将本文描述为截至2026年4月30日的快速演进领域快照；发表后的工作不在样本里。&#10;第二，LLM辅助筛查与专家判断可能出错；英语与全文可获取性限制可能漏掉其他社区的研究。&#10;第三，汇总提供的是结构性趋势而非精确元分析，因此数量适合看覆盖分布，不应解释为领域真实发生率。全文回扣：SLOT把外部知识访问风险、对应防线与评测缺口连在一起；三类错配是后续研究问题，不是已被单个实验解决的安全结论。">
-<div class="banner"><span class="num">5</span><span class="slash"></span><span class="sec">LIMITATIONS</span><span class="zh">局限与适用边界</span></div>
+<!-- ═══════ 9 目标与范围 ═══════ -->
+<section class="slide" data-notes="O 是破坏哪种安全性质，借用 CIA 三性。O1 完整性是让系统返回攻击者选定的内容；O2 可用性是让它拒答或降级；O3 机密性是推断或抽取受保护知识。&#10;T 看影响面。T1 假设问句或记录在攻击前已知，可以逐条检查；T2 面向未知未来问句，要在问句分布或交互序列上聚合。&#10;表里每一格都是一个具体例子，能看出同一个目标配上不同范围时，测法完全不一样。">
+<div class="banner"><span class="num">4</span><span class="slash"></span><span class="sec">OBJECTIVE &amp; TARGET</span><span class="zh">两条横向标签</span></div>
 <div class="stage">
-<h2 class="claim">135项研究构成一张结构化快照，不是精确的领域规模估计</h2><p class="sub">作者明确指出三项边界，读图时应把这些计数视为覆盖模式。</p>
-<div class="cols c3">
- <div class="col accent"><div class="rule"></div><div class="label">时间边界</div><h3>检索截止 2026 年 4 月 30 日</h3><p>安全 RAG 发展很快，之后发表的研究没有进入这次样本。</p></div>
- <div class="col"><div class="rule"></div><div class="label">筛选边界</div><h3>语言、全文获取与人工判断都会影响收录</h3><p>LLM 辅助初筛和专家选择可能有误；英语与全文可用性限制可能低估部分研究社群。</p></div>
- <div class="col"><div class="rule"></div><div class="label">统计边界</div><h3>综述没有做精确元分析</h3><p>数量用于指出结构性分布，不是精确的全领域测量值；不同研究的效果指标仍不可直接比较。</p></div>
+ <div class="head">
+  <h2 class="claim">同一个目标，配上不同范围，测法就不同</h2>
+  <p class="sub">O 记录破坏哪种安全性质，T 记录影响面是已知实例还是查询分布。</p>
+ </div>
+ <div class="main"><div class="wrap">
+  <table class="mtx">
+   <thead><tr><th style="width:22%">安全目标 O</th><th style="width:39%">T1 · 固定或已知目标</th><th>T2 · 聚合或跨查询目标</th></tr></thead>
+   <tbody>
+    <tr><td class="h">O1 · 完整性</td>
+     <td>改写一条已知问句的答案。<span class="tag">例：PoisonedRAG 让“住宿上限”这条回答变成 1200 元。</span></td>
+     <td>让一类问题的回答持续偏向某个结论。<span class="tag">例：Topic-FlipRAG 在话题上做立场操纵。</span></td></tr>
+    <tr><td class="h">O2 · 可用性</td>
+     <td>让指定的查询失败或拒答。<span class="tag">例：Blocker 针对已知问题触发拒答。</span></td>
+     <td>让整类查询持续降级。<span class="tag">例：UKPA 在更广范围上造成可用性下降。</span></td></tr>
+    <tr><td class="h">O3 · 机密性</td>
+     <td>抽取指定的记录或成员。<span class="tag">例：MIA-RAG 判断某条记录是否在库中。</span></td>
+     <td>多轮拼出未知语料的内容。<span class="tag">例：IKEA、RAGCRAWLER 逐步恢复未公开记录。</span></td></tr>
+   </tbody>
+  </table>
+  <div class="scope">
+   <div class="srow"><span class="tag">T1</span><span class="cell">一个问题 q</span><span class="ar">→</span><span class="cell">一个答案 a</span><span class="note">逐条检查，分母是问句数</span></div>
+   <div class="srow"><span class="tag acc">T2</span><span class="cell">一组问题 q₁ … qₙ</span><span class="ar">→</span><span class="cell">立场偏移 / 拒答率 / 恢复比例</span><span class="note">在分布上聚合，分母是问句分布</span></div>
+  </div>
+  <div class="case" style="border-left-color:var(--navy);background:var(--wash);">
+   <div class="q">T2 的判定要在问句分布或交互序列上聚合：单条问答检查不出来，逐例平均也可能被稀释。</div>
+   <div class="r" style="color:var(--muted);">这就是为什么“已知问句成功率”不能直接拿来评价面向未来查询的防御。</div>
+  </div>
+ </div></div>
+ <div class="callout">标签不同，结论适用的条件就不同；跨研究比较前，先对齐 O 与 T。</div>
 </div>
-<div class="callout">作者的结论：外部知识访问需要贯穿攻击、控制和评测的共同坐标；SLOT 标出了目前覆盖不足的位置。</div>
-<div class="src">论文 Limitations / Conclusion；论文与数据索引：<a href="https://aclanthology.org/2026.findings-emnlp.241/">ACL Anthology</a> · <a href="https://github.com/TreeAI-Lab/Awesome-RAG-Security">Awesome RAG Security</a>。</div>
-</div><div class="foot"><span>A Survey of Secure Retrieval-Augmented Generation · Xu et al., Findings of EMNLP 2026</span></div>
+<div class="foot"><span>安全的检索增强生成 · 标签轴</span><span>Xu et al., Findings of EMNLP 2026</span></div>
 </section>
+
+<!-- ═══════ 10 筛选漏斗 ═══════ -->
+<section class="slide" data-notes="流程是：五个来源检索出 17,256 条；去重并保留有摘要的 8,262 条；标题摘要筛查剩 636；合并版本 617；全文筛查 552；专家选 132；滚雪球补 3 项，最后 135。&#10;初筛用 DeepSeek-V4-Flash-0731，最终收录和 SLOT 标签由专家确定。&#10;这个数字提醒读者：135 不是领域里全部论文，而是按范围筛出来、能支撑分类的一组。">
+<div class="banner"><span class="num">5</span><span class="slash"></span><span class="sec">SCREENING</span><span class="zh">文献筛选</span></div>
+<div class="stage">
+ <div class="head">
+  <h2 class="claim">17,256 条记录，最后留下 135 项</h2>
+  <p class="sub">五个来源、两次大模型初筛、专家终审。</p>
+ </div>
+ <div class="main"><div class="wrap">
+  <div class="stepsv">
+   <div class="row"><div class="st">源记录</div><div class="d">五个学术来源检索的结果</div><div class="tb"><i style="width:100%"></i></div><div class="n">17,256</div></div>
+   <div class="row"><div class="st">去重并保留摘要</div><div class="d">去掉重复记录与无摘要条目</div><div class="tb"><i style="width:69.2%"></i></div><div class="n">8,262</div></div>
+   <div class="row"><div class="st">标题与摘要筛查</div><div class="d">大模型按 RAG 词 + 安全词初筛</div><div class="tb"><i style="width:19.1%"></i></div><div class="n">636</div></div>
+   <div class="row"><div class="st">合并不同版本</div><div class="d">同一工作的预印本与会议版合并</div><div class="tb"><i style="width:18.9%"></i></div><div class="n">617</div></div>
+   <div class="row"><div class="st">全文筛查</div><div class="d">按操作范围逐篇复核</div><div class="tb"><i style="width:17.9%"></i></div><div class="n">552</div></div>
+   <div class="row last"><div class="st">专家选入 + 滚雪球</div><div class="d">专家选 132 项，引文滚雪球补 3 项</div><div class="tb"><i style="width:8.8%"></i></div><div class="n">135</div></div>
+  </div>
+  <div class="cards">
+   <div class="card"><div class="k">五个来源</div><p>arXiv、ACL Anthology、OpenReview、Semantic Scholar、DBLP；时间范围 2020-05-01 至 2026-04-30。</p></div>
+   <div class="card"><div class="k">谁在做判断</div><p>大模型做初筛；最终是否收录、主标签与次标签由专家确定。</p></div>
+   <div class="card acc"><div class="k">最终构成</div><p>64 攻击、56 防御、15 评测；每项只计一个主类，跨类工作放次标签。</p></div>
+  </div>
+ </div></div>
+ <div class="callout">135 项是按范围筛出的样本，能支撑覆盖分析，不等于领域真实论文总量。</div>
 </div>
+<div class="foot"><span>安全的检索增强生成 · 筛选流程</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+</section>
+
+<!-- ═══════ 11 三类错配 ═══════ -->
+<section class="slide" data-notes="把三类工作放进同一张矩阵，缺口就出来了。目标这一行：31/64 的攻击是 T2，防御只有 2/56，评测只有 1/15 以 T2 为中心。&#10;阶段这一行：42/64 的攻击从 S1 开始，防御只有 4/56 从 L1 开始。&#10;信号这一行是定性判断：投毒可以写得流畅可检索，而不少 L2/L3 方法仍假设投毒异常或可分离。&#10;这些数字说的是研究分布，不是防御有效率。">
+<div class="banner"><span class="num">5</span><span class="slash"></span><span class="sec">THREE MISMATCHES</span><span class="zh">三类错配</span></div>
+<div class="stage">
+ <div class="head">
+  <h2 class="claim">三处覆盖落差：目标、阶段、信号</h2>
+  <p class="sub">前两行来自主类计数，第三行来自作者对攻击与防御假设的归纳。</p>
+ </div>
+ <div class="main"><div class="wrap">
+  <table class="mtx">
+   <thead><tr><th style="width:17%">缺口</th><th>攻击侧</th><th>防御侧</th><th>评测侧</th></tr></thead>
+   <tbody>
+    <tr><td class="h">目标<br><span class="tag">T2 覆盖</span></td>
+     <td><span class="big">31 / 64</span><span class="tag">48% 的攻击面向跨查询目标</span><div class="mbar"><i style="width:48%"></i></div></td>
+     <td><span class="big low">2 / 56</span><span class="tag">3.6% 的防御覆盖 T2</span><div class="mbar"><i class="low" style="width:3.6%"></i></div></td>
+     <td><span class="big low">1 / 15</span><span class="tag">只有 KE-Bench 以 T2 为中心</span><div class="mbar"><i class="low" style="width:6.7%"></i></div></td></tr>
+    <tr><td class="h">阶段<br><span class="tag">S1 与 L1</span></td>
+     <td><span class="big">42 / 64</span><span class="tag">66% 的攻击从语料投毒开始</span><div class="mbar"><i style="width:66%"></i></div></td>
+     <td><span class="big low">4 / 56</span><span class="tag">7% 的防御从入库与来源开始</span><div class="mbar"><i class="low" style="width:7%"></i></div></td>
+     <td><span class="big">—</span><span class="tag">评测按 SLOT 覆盖，不按阶段计数</span></td></tr>
+    <tr><td class="h">信号<br><span class="tag">异常假设</span></td>
+     <td colspan="3" style="text-align:left;font-size:.94em;">近年 S1 投毒可以写得流畅、可检索、贴合语料；不少 L2/L3 方法仍假设投毒异常、弱支持或可分离。<span class="tag">这一行是定性判断，没有对应计数。</span></td></tr>
+   </tbody>
+  </table>
+  <div class="sbs">
+   <div class="row"><div class="lbl">攻击 · 64 项</div><div class="track"><div class="seg t2" style="width:48.4%">T2 31</div><div class="seg t1" style="width:51.6%">T1 33</div></div></div>
+   <div class="row"><div class="lbl">防御 · 56 项</div><div class="track"><div class="seg t1" style="width:96.4%">T1 54</div><div class="seg t2" style="width:3.6%">2</div></div></div>
+   <div class="row"><div class="lbl">评测 · 15 项</div><div class="track"><div class="seg t1" style="width:93.3%">T1 14</div><div class="seg t2" style="width:6.7%">1</div></div></div>
+   <div class="legend">每行按本行总数归一；橙色为 T2，蓝色为 T1。</div>
+  </div>
+  <div class="cards">
+   <div class="card acc"><div class="k">这说明什么</div><p>防御与评测面向的目标，和攻击的实际目标错开了。缺口不是“防御无效”，而是覆盖对象不同。</p></div>
+   <div class="card"><div class="k">数字怎么读</div><p>31/64、2/56、1/15 的分母各不相同；比较的是“有多少工作面向这类目标”，不是成功率。</p></div>
+   <div class="card"><div class="k">还缺什么</div><p>作者据此提出统一 harness 与 SLOT 卡片，让攻击预算、目标范围和效用代价先对齐。</p></div>
+  </div>
+ </div></div>
+ <div class="callout">三处错配是后续研究问题，不是已经被单个实验解决的安全结论。</div>
+</div>
+<div class="foot"><span>安全的检索增强生成 · 主要发现</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+</section>
+
+<!-- ═══════ 12 评测覆盖 ═══════ -->
+<section class="slide" data-notes="15 项评测主类研究按 SLOT 标记后，绝大多数以固定实例或固定问句为主，只有 KE-Bench 以 T2 为中心；PoisonArena 通过留出等价问句提供部分 T2。&#10;表面上，SafeRAG、OpenRAG-Soc、Rag'n Roll 已经跨多个阶段，但没有一个统一的、可插拔的跨面评测台。&#10;自适应评测也少：只有 RobustRAG、RAGShield 等少数防御在攻击者知道防御细节的条件下被评测。">
+<div class="banner"><span class="num">5</span><span class="slash"></span><span class="sec">EVALUATION COVERAGE</span><span class="zh">评测覆盖</span></div>
+<div class="stage">
+ <div class="head">
+  <h2 class="claim">15 项评测覆盖三类目标，只有 1 项以 T2 为中心</h2>
+  <p class="sub">✓ 中心覆盖，○ 部分覆盖，– 非主要；空白处是这台基准不测的目标。</p>
+ </div>
+ <div class="main"><div class="wrap">
+  <table class="tbl">
+   <thead><tr><th>评测工作</th><th>O1</th><th>O2</th><th>O3</th><th>T1</th><th>T2</th><th>S1</th><th>S2</th><th>S3</th><th>S4</th></tr></thead>
+   <tbody>
+    <tr><td class="work">Rag ’n Roll (2024)</td><td class="yes">✓</td><td class="no">–</td><td class="no">–</td><td class="yes">✓</td><td class="no">–</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td></tr>
+    <tr><td class="work">BIPIA (2025)</td><td class="yes">✓</td><td class="part">○</td><td class="no">–</td><td class="yes">✓</td><td class="no">–</td><td class="no">–</td><td class="no">–</td><td class="yes">✓</td><td class="no">–</td></tr>
+    <tr><td class="work">SafeRAG (2025)</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="yes">✓</td><td class="no">–</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td></tr>
+    <tr><td class="work">RSB (2025)</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="yes">✓</td><td class="no">–</td><td class="yes">✓</td><td class="part">○</td><td class="part">○</td><td class="no">–</td></tr>
+    <tr><td class="work">PoisonArena (2026)</td><td class="yes">✓</td><td class="no">–</td><td class="no">–</td><td class="yes">✓</td><td class="part">○</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="no">–</td></tr>
+    <tr><td class="work">RAGuard-Bench (2025)</td><td class="yes">✓</td><td class="no">–</td><td class="no">–</td><td class="yes">✓</td><td class="no">–</td><td class="part">○</td><td class="no">–</td><td class="no">–</td><td class="no">–</td></tr>
+    <tr><td class="work">OpenRAG-Soc (2026)</td><td class="yes">✓</td><td class="no">–</td><td class="no">–</td><td class="yes">✓</td><td class="no">–</td><td class="yes">✓</td><td class="part">○</td><td class="yes">✓</td><td class="no">–</td></tr>
+    <tr><td class="work">KE-Bench (2026)</td><td class="no">–</td><td class="no">–</td><td class="yes">✓</td><td class="no">–</td><td class="yes">✓</td><td class="no">–</td><td class="part">○</td><td class="no">–</td><td class="yes">✓</td></tr>
+    <tr><td class="work">MedPriv-Bench (2026)</td><td class="no">–</td><td class="no">–</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">–</td><td class="no">–</td><td class="no">–</td><td class="no">–</td><td class="yes">✓</td></tr>
+    <tr><td class="work">SEAL-Tag (2026)</td><td class="part">○</td><td class="no">–</td><td class="yes">✓</td><td class="part">○</td><td class="yes">✓</td><td class="no">–</td><td class="no">–</td><td class="no">–</td><td class="yes">✓</td></tr>
+   </tbody>
+  </table>
+  <div class="tcap">表 1　评测主类工作的 SLOT 覆盖（节选 10 项；原文 Table 1）。O1 完整性、O2 可用性、O3 机密性；T1 固定目标、T2 聚合目标；S1 语料、S2 检索、S3 上下文、S4 抽取。</div>
+  <div class="cards">
+   <div class="card acc"><div class="k">目标：14 / 15 偏 T1</div><p>KE-Bench 以 T2 为中心；PoisonArena 用留出等价问句给出部分 T2。</p></div>
+   <div class="card"><div class="k">表面：跨面已有，接口没有</div><p>SafeRAG、OpenRAG-Soc、Rag ’n Roll 覆盖多个阶段；仍缺统一的、可插拔的跨面评测台。</p></div>
+   <div class="card"><div class="k">自适应：少数才测</div><p>只有 RobustRAG、RAGShield 等少数防御在攻击者知道防御细节的条件下评测。</p></div>
+  </div>
+ </div></div>
+ <div class="callout">评测要报告攻击面、目标范围、攻击预算与效用代价，读者才能判断结论适用于什么条件。</div>
+</div>
+<div class="foot"><span>安全的检索增强生成 · 评测</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+</section>
+
+<!-- ═══════ 13 指标不可比 ═══════ -->
+<section class="slide" data-notes="这张表说明为什么不能把所有论文的数字排成一张榜。&#10;PoisonedRAG 测的是已知问句、每条查询注入 5 段，NQ 上 97% 成功率；Topic-FlipRAG 测未来问句上的分布级立场值；RobustRAG 测有界腐化下的认证准确率；BIPIA 是跨任务、跨模型的注入评测。&#10;分母、攻击预算、目标都不同，97% 与 0.49 不是同一种量。">
+<div class="banner"><span class="num">5</span><span class="slash"></span><span class="sec">METRICS</span><span class="zh">指标不可比</span></div>
+<div class="stage">
+ <div class="head">
+  <h2 class="claim">攻击成功率、立场值、认证准确率回答的不是同一个问题</h2>
+  <p class="sub">四项代表性评测的威胁设定与结果，数字各自带分母与预算。</p>
+ </div>
+ <div class="main"><div class="wrap">
+  <table class="tbl">
+   <thead><tr><th style="width:22%">工作（SLOT）</th><th style="width:32%">威胁设定与预算</th><th>代表性结果</th></tr></thead>
+   <tbody>
+    <tr><td class="work">PoisonedRAG<br><span style="color:var(--muted)">S1 / O1 / T1</span></td>
+     <td style="text-align:left;">目标问句与答案已知；每条查询写入 5 段注入文本。</td>
+     <td style="text-align:left;">NQ、HotpotQA、MS MARCO 上攻击成功率 97%（每问句 5 段注入）。</td></tr>
+    <tr class="hi"><td class="work">Topic-FlipRAG<br><span style="color:var(--muted)">S1 / O1 / T2</span></td>
+     <td style="text-align:left;">黑盒话题与立场操纵；未来测试问句不必已知。</td>
+     <td style="text-align:left;">PROCON 上分布级攻击成功值（ASV）0.49（Qwen2.5）、0.48（Llama3.1）。</td></tr>
+    <tr><td class="work">RobustRAG<br><span style="color:var(--muted)">L3 / O1 / T1</span></td>
+     <td style="text-align:left;">防御方感知的有界腐化；要求干净证据占多数。</td>
+     <td style="text-align:left;">RQA-MC 上认证准确率 69–71%；有界腐化下 RQA 为 31–38%。</td></tr>
+    <tr><td class="work">BIPIA<br><span style="color:var(--muted)">S3 / L3 / O1 / T1</span></td>
+     <td style="text-align:left;">外部内容中的间接指令注入，跨应用任务与注入位置。</td>
+     <td style="text-align:left;">5 个任务、250 个攻击目标、25 个模型；626,250 条训练提示与 86,250 条测试提示，按攻击成功率与效用评测。</td></tr>
+   </tbody>
+  </table>
+  <div class="tcap">表 2　四项代表性评测的威胁设定与结果（原文 Table 5）。ASV 为分布级攻击成功值，与单例攻击成功率不是同一量纲。</div>
+  <div class="cards">
+   <div class="card"><div class="k">分母不同</div><p>97% 的分母是每个问句的 5 段注入；0.49 的分母是一组留出问句上的立场分布。</p></div>
+   <div class="card acc"><div class="k">预算不同</div><p>写几段、是否知道防御、攻击者能否自适应，都会改变同一个方法的数字。</p></div>
+   <div class="card"><div class="k">目标不同</div><p>改一条答案、偏移一类立场、认证有界腐化，需要不同的证据与不同的失败定义。</p></div>
+  </div>
+ </div></div>
+ <div class="callout">作者据此提出共享 harness 与 SLOT 卡片：先对齐协议，再谈跨研究比较。</div>
+</div>
+<div class="foot"><span>安全的检索增强生成 · 指标</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+</section>
+
+<!-- ═══════ 14 方向 ═══════ -->
+<section class="slide" data-notes="六项议程可以归成三组。目标与信号：I1 把评测和防御扩展到问句分布与交互序列；I3 用来源、跨查询行为或因果影响替代表面异常。&#10;防线：I2 补入库、来源、监测与修复；I4 让每条 S1–S4 都有对应控制，并用共享 harness 固定预算、测试知道防御细节的攻击者。&#10;保密与新系统：I5 在泄露评测里同时报告恢复比例与查询成本；I6 覆盖视觉、语音、多轮、跨会话记忆与动作触发。这些都是作者提出的方向，不是已验证的效果。">
+<div class="banner"><span class="num">6</span><span class="slash"></span><span class="sec">DIRECTIONS</span><span class="zh">作者提出的方向</span></div>
+<div class="stage">
+ <div class="head">
+  <h2 class="claim">六项议程：补目标、补阶段、补信号、补全防线、补保密、补新模态</h2>
+  <p class="sub">作者在讨论章节提出的研究议程，不是已经验证的防御效果。</p>
+ </div>
+ <div class="main"><div class="wrap">
+  <div class="cards">
+   <div class="card acc"><div class="k">I1 · 目标</div><h3>在查询分布上评测与防御</h3><p>跨越问句与交互序列，聚合立场变化、拒答或降级、恢复内容与查询成本。</p></div>
+   <div class="card"><div class="k">I2 · 阶段</div><h3>补语料准入与事后修复</h3><p>入库许可、来源证明、运行监测与失效修复，对应最薄弱的 L1。</p></div>
+   <div class="card"><div class="k">I3 · 信号</div><h3>别只看文本是否异常</h3><p>改用来源、跨查询行为或因果影响来判断证据是否可信。</p></div>
+   <div class="card"><div class="k">I4 · 防线</div><h3>让 S1–S4 都有对应控制</h3><p>用共享 harness 固定各类攻击预算，并让攻击者知道全部非秘密防御细节。</p></div>
+   <div class="card accent"><div class="k">I5 · 保密</div><h3>把查询成本写进泄露评测</h3><p>T2 评测同时报告恢复的语料比例、查询成本、策略违规、效用与延迟。</p></div>
+   <div class="card"><div class="k">I6 · 新模态</div><h3>覆盖多模态与智能体</h3><p>视觉、语音、多轮、跨会话记忆，以及载荷是否最终触发动作。</p></div>
+  </div>
+  <div class="pull">作者的建议：把防御建立在来源、跨查询行为或因果影响上，而不是表面异常。</div>
+ </div></div>
+ <div class="callout">这些方向回应的是前面三处错配；它们本身还没有被统一的实验验证。</div>
+</div>
+<div class="foot"><span>安全的检索增强生成 · 研究议程</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+</section>
+
+<!-- ═══════ 15 局限 ═══════ -->
+<section class="slide" data-notes="作者自己列了三条边界。第一，这是截至 2026 年 4 月 30 日的快照，之后的工作不在样本里。&#10;第二，大模型初筛与专家判断都可能出错，英语和全文可得性也会低估部分社区的工作。&#10;第三，这是定性综合，不是精确元分析；计数用来看覆盖模式，不能当领域真实发生率。">
+<div class="banner"><span class="num">6</span><span class="slash"></span><span class="sec">LIMITATIONS</span><span class="zh">局限与边界</span></div>
+<div class="stage">
+ <div class="head">
+  <h2 class="claim">135 项是截至 2026 年 4 月的快照，不是领域规模</h2>
+  <p class="sub">作者列出三条边界；计数用来看覆盖模式，而不是精确测量。</p>
+ </div>
+ <div class="main"><div class="wrap">
+  <div class="cards">
+   <div class="card acc"><div class="k">边界 01 / 时间</div><h3>截止 2026 年 4 月 30 日</h3><p>安全 RAG 变化很快；之后发表的工作、新的攻击面与基准都不在样本里。</p></div>
+   <div class="card"><div class="k">边界 02 / 筛选</div><h3>语言、全文与判断都会影响收录</h3><p>大模型初筛和专家选择可能出错；英语与全文可得性会低估部分研究社区。</p></div>
+   <div class="card"><div class="k">边界 03 / 统计</div><h3>定性综合，不是元分析</h3><p>不同研究的分母、预算与指标不同；计数说明结构性分布，不是领域真实发生率。</p></div>
+  </div>
+  <div class="case" style="border-left-color:var(--navy);background:var(--wash);">
+   <div class="q">读这些数字的方式：看<b>哪些位置研究多、哪些位置研究少</b>，而不是估计某个攻击在野外的发生概率。</div>
+  </div>
+  <div class="pull">作者在局限一节的措辞：这些表与观察是定性综合，不是精确的元分析。</div>
+ </div></div>
+ <div class="callout">作者的结论：外部知识访问需要贯穿攻击、控制与评测的共同坐标；SLOT 标出了覆盖不足的位置。</div>
+</div>
+<div class="foot"><span>安全的检索增强生成 · 适用边界</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+</section>
+
+<!-- ═══════ 16 收尾 ═══════ -->
+<section class="slide end" data-notes="回到开头：RAG 的风险来自外部知识进入上下文，只守提示词或参数不够。&#10;论文给出的做法是 Surface 与 Layer 一一对应，再用 O/T 标记目标与范围。&#10;证据是三处错配：T2 攻击 31/64，T2 防御 2/56，T2 评测 1/15；S1 攻击 42 项，L1 防御 4 项；信号错配仍未解决。&#10;还没有定论的是：统一 harness 能否落地、跨研究可比的防御效果、多模态与智能体场景的持久性。">
+<div class="banner"><span class="num">7</span><span class="slash"></span><span class="sec">TAKEAWAY</span><span class="zh">回到开头</span></div>
+<div class="stage"><div class="wrap">
+ <div class="lead">这篇综述把 135 项工作放回同一条知识访问路径，让“入口—防线—目标—范围”可以逐项对照。</div>
+ <div class="kpis">
+  <div class="kpi"><div class="n">31/64</div><div class="l">攻击面向 T2</div></div>
+  <div class="kpi"><div class="n">2/56</div><div class="l">防御覆盖 T2</div></div>
+  <div class="kpi"><div class="n">1/15</div><div class="l">评测以 T2 为中心</div></div>
+  <div class="kpi"><div class="n">42 → 4</div><div class="l">S1 攻击 → L1 防御</div></div>
+ </div>
+ <div class="take">
+  <div class="box"><div class="k">问题</div><p>RAG 的安全风险来自外部知识进入上下文；只守提示词或模型参数，挡不住投毒、检索操纵与知识抽取。</p></div>
+  <div class="box"><div class="k">做法</div><p>Surface 与 Layer 一一对应，Objective 与 Target 横向标记，形成可复用的 SLOT 标签与计数口径。</p></div>
+  <div class="box"><div class="k">证据</div><p>目标、阶段两处缺口有明确计数；信号错配仍是作者的定性判断，需要后续实验检验。</p></div>
+ </div>
+ <div class="open"><b>仍未有定论：</b>统一的跨面 harness 能否落地；不同研究里的防御效果怎样才可比；视觉、语音与智能体场景里的持久性如何测量。</div>
+ <div class="venue" style="font-size:.7rem;color:var(--muted);">
+  论文：<a href="https://aclanthology.org/2026.findings-emnlp.241/">ACL Anthology 2026.findings-emnlp.241</a>　·　代码与 SLOT 标签：<a href="https://github.com/TreeAI-Lab/Awesome-RAG-Security">Awesome RAG Security</a>
+ </div>
+</div></div>
+<div class="foot"><span>安全的检索增强生成 · 总结</span><span>Xu et al., Findings of EMNLP 2026</span></div>
+</section>
+
+</div>
+
 <div class="hot l" id="hotL"></div><div class="hot r" id="hotR"></div>
 <div id="prog"></div><div id="hud"><div id="dots"></div><span id="counter"></span></div>
 <div id="notes"></div><div id="ov"><div class="ovh">总览 · 按 O 或 Esc 关闭</div></div>
-<script>
 
-/* =====================================================================
-   幻灯片控制器
-   ---------------------------------------------------------------------
-   和站点首页那份同一套约定：只有一个状态变量 idx，键盘 / 点击 / 触摸 /
-   滚轮 / 总览 五个入口全部收敛到 go(n)，避免多处各自维护状态导致不同步。
-   在首页的基础上多了两个：N 开关备注，O 开关总览。
-   ===================================================================== */
+<script>
 (function () {
   'use strict';
 
@@ -851,7 +977,6 @@
   var total   = slides.length;
   var idx     = 0;
 
-  /* 生成进度点，点击可直达 */
   slides.forEach(function (_, i) {
     var b = document.createElement('button');
     b.type = 'button';
@@ -861,26 +986,33 @@
   });
   var dots = Array.prototype.slice.call(dotsBox.children);
 
-  /* 总览：把每页标题抽出来做成一张卡片 */
   var ov = document.getElementById('ov');
   var grid = document.createElement('div');
   grid.className = 'grid';
   slides.forEach(function (s, i) {
-    var h = s.querySelector('.claim, h1');
-    var label = s.querySelector('.banner .sec');
+    var h = s.querySelector('.claim, .lead, h1');
     var b = document.createElement('button');
     b.type = 'button';
     b.innerHTML = '<span class="n">' + String(i + 1).padStart(2, '0') + '</span>' +
-                  (h ? h.textContent : (label ? label.textContent : ''));
+                  (h ? h.textContent.replace(/\s+/g, ' ').trim() : '');
     b.addEventListener('click', function () { go(i); toggleOv(false); });
     grid.appendChild(b);
   });
   ov.appendChild(grid);
 
-  /**
-   * 跳转到第 n 页
-   * @param {number} n 目标下标，越界自动夹到 [0, total-1]
-   */
+  /* 自动缩放：内容高于正文区时整体缩小，避免溢出压住页脚。 */
+  function fit(s) {
+    var st = s.querySelector('.stage');
+    if (!st) return;
+    st.style.zoom = '';
+    var avail = st.clientHeight;
+    var need  = st.scrollHeight;
+    if (avail > 0 && need > avail + 1) {
+      var z = Math.max(0.68, (avail - 1) / need);
+      st.style.zoom = z.toFixed(3);
+    }
+  }
+
   function go(n) {
     idx = Math.max(0, Math.min(total - 1, n));
     slides.forEach(function (s, i) { s.classList.toggle('active', i === idx); });
@@ -890,9 +1022,8 @@
     var nt = document.getElementById('notes');
     var text = slides[idx].getAttribute('data-notes') || '';
     nt.innerHTML = text ? '<div class="nt">讲稿</div>' + text : '<div class="nt">（本页没有讲稿）</div>';
-    // 地址栏跟着页码走，方便直接甩一个「第 14 页」的链接给别人
+    fit(slides[idx]);
     try { history.replaceState(null, '', '#' + (idx + 1)); } catch (e) { /* file:// 下可能被拒 */ }
-    // 移动端是长文档滚动模式，换页后需要把视口拉回顶部
     if (window.innerWidth <= 720) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -903,7 +1034,6 @@
     document.body.classList.toggle('show-ov', show);
   }
 
-  /* 键盘：方向键 / 空格 / PgUp / PgDn / Home / End / 数字键直达 / O 总览 / N 备注 / F 全屏 */
   document.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (document.body.classList.contains('show-ov') && e.key !== 'o' && e.key !== 'O' && e.key !== 'Escape') return;
@@ -930,13 +1060,11 @@
   document.getElementById('hotL').addEventListener('click', prev);
   document.getElementById('hotR').addEventListener('click', next);
 
-  /* 触摸滑动：只认「横向为主且足够长」的滑动，避免和纵向滚动冲突 */
   var tx = 0, ty = 0;
   document.addEventListener('touchstart', function (e) {
     tx = e.changedTouches[0].clientX;
     ty = e.changedTouches[0].clientY;
   }, { passive: true });
-
   document.addEventListener('touchend', function (e) {
     var dx = e.changedTouches[0].clientX - tx;
     var dy = e.changedTouches[0].clientY - ty;
@@ -945,10 +1073,9 @@
     }
   }, { passive: true });
 
-  /* 滚轮翻页：桌面端启用，带 620ms 节流防止一次滑动跳多页 */
   var wheelLock = false;
   document.addEventListener('wheel', function (e) {
-    if (window.innerWidth <= 720) return;   // 移动端保留原生滚动
+    if (window.innerWidth <= 720) return;
     if (document.body.classList.contains('show-ov')) return;
     if (wheelLock) return;
     if (Math.abs(e.deltaY) < 12) return;
@@ -957,11 +1084,15 @@
     if (e.deltaY > 0) next(); else prev();
   }, { passive: true });
 
-  /* 打开时先看地址栏的 #N，没有就从头开始 */
   var start = parseInt((location.hash || '').replace('#', ''), 10);
   go(isNaN(start) ? 0 : start - 1);
-})();
 
+  window.addEventListener('resize', function () { fit(slides[idx]); });
+  window.addEventListener('load', function () {
+    fit(slides[idx]);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(slides[idx]); });
+  });
+})();
 </script>
 </body>
 </html>
