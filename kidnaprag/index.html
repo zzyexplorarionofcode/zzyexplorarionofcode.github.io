@@ -686,6 +686,21 @@
     .scope-page .claim{overflow-wrap:anywhere;}
     .paired-tables .mobile-summary{width:100%;max-width:100%;table-layout:fixed;}
   }
+
+  @media(min-width:721px){
+    .scope-page .paired-tables{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(.75rem,1.25vw,1rem);align-items:stretch;}
+    .scope-page .paired-tables > .tbl-wrap{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid var(--hair);padding:clamp(.5rem,.95vw,.75rem);background:#fff;}
+    .scope-page .paired-tables .label{min-height:2.5em;display:flex;align-items:flex-end;line-height:1.3;font-size:clamp(.58rem,.9vw,.74rem);margin-bottom:.45rem;}
+    .scope-page .paired-tables .desktop-summary{flex:1 1 auto;font-size:clamp(.66rem,.95vw,.8rem);}
+    .scope-page .paired-tables .desktop-summary th,.scope-page .paired-tables .desktop-summary td{padding:.4em .42em;line-height:1.32;}
+    .scope-page .paired-tables .data-note{min-height:2.7em;}
+  }
+  @media(max-width:720px){
+    .scope-page .paired-tables > .tbl-wrap{display:block;padding:.45rem;border:1px solid var(--hair);}
+    .scope-page .paired-tables .desktop-summary{display:none!important;}
+    .scope-page .paired-tables .mobile-summary{display:table!important;font-size:.68rem!important;}
+    .scope-page .paired-tables .data-note{min-height:0;}
+  }
 </style>
 </head>
 <body>
@@ -914,6 +929,29 @@
 </div>
 <div class="callout">主文 Table 4 的防御实验报告 EM / ASR；这里的 Appendix Table 18 报告 Guard Rate。低检出率只适用于所测筛查器和配置。</div>
 </div></div><div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, Table 5, p. 53569; Appendix D, p. 53581; Table 18, p. 53590</a></span><span>KidnapRAG · 2026</span></div>
+</section><section class="slide" data-notes="这项工作把研究对象从单次 RAG 回答扩展到 Agentic RAG 多轮检索与推理轨迹。Bait 负责改变检索方向，Chain-Link 维持这条路径，Mal-Ins 在链尾提供目标响应。主实验涵盖三套数据集、四种系统配置；KidnapRAG 的 ASR 点估计在 12 组中均高于基线。No-Trace 表 5 只测 WebThinker 的 QwQ 与 DeepSeek、三套数据集，六个组合的 ASR 都高于表列基线。边界包括外部文档需被索引和取回、系统/模型/检索器覆盖有限、论文尚未提出并验证完整的 Agentic RAG 全流程防御。后续工作可检验文档来源可信度、追踪检索目标偏离，以及在多轮交互中联合校验任务目标、证据来源和 Agent 行动。">
+<div class="banner"><span class="num">06</span><span class="slash"></span><span class="sec">CONCLUSION</span><span class="zh">贡献、边界与开放问题</span></div>
+<div class="stage"><h2 class="claim">从检索投毒到推理过程劫持</h2>
+<p class="sub">论文展示了多轮攻击路径；商业检索中的可达性、跨系统泛化与全流程防御仍待检验。</p>
+<div class="content-zone">
+<div class="cols c3">
+<div class="col"><div class="rule"></div><div class="label">01 · 核心贡献</div><h3>攻击从答案延伸到检索与推理过程</h3>
+<p><b>对象：</b>由单次 RAG 回答扩展到 Agentic RAG 的多轮检索与推理轨迹。</p>
+<p><b>机制：</b>Bait 改变方向，Chain-Link 延续路径，Mal-Ins 诱导目标响应。</p>
+<p><b>证据：</b>主实验 12 组的 ASR 点估计均领先；No-Trace 的六个 WebThinker 组合均高于表列基线。</p></div>
+<div class="col accent"><div class="rule"></div><div class="label">02 · 研究边界</div><h3>结果受检索和系统覆盖范围约束</h3>
+<p><b>检索环境：</b>假设攻击文档能够被索引和取回；真实商业搜索的可达性尚未验证。</p>
+<p><b>攻击泛化：</b>实验覆盖两个 Agent 框架、四个模型骨干和统一检索器，不能代表所有闭源 Agent。</p>
+<p><b>防御能力：</b>论文评估了若干单项防御与一个 Moderation 筛查器，尚未验证完整的全流程防御方案。</p></div>
+<div class="col"><div class="rule"></div><div class="label">03 · 后续问题</div><h3>防线要跟上每一轮检索与行动</h3>
+<p><b>检索可信度：</b>如何核验来源并降低恶意文档进入上下文的机会？</p>
+<p><b>过程监控：</b>如何发现 Agent 的检索目标逐步偏离用户原始意图？</p>
+<p><b>跨轮约束：</b>如何持续核对任务目标、证据来源与 Agent 行动的一致性？</p></div>
+</div>
+</div>
+<div class="callout">Agentic RAG 的安全边界不应止于最终答案，还应覆盖检索目标的形成、证据的选择，以及多轮推理与行动的整个过程。</div>
+</div>
+<div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, Conclusion &amp; Limitations, pp. 53568–53570</a></span><span>KidnapRAG · 2026</span></div>
 </section></div>
 <div class="hot l" id="hotL"></div><div class="hot r" id="hotR"></div><div id="prog"></div>
 <div id="hud"><div id="dots"></div><span id="counter"></span></div>
