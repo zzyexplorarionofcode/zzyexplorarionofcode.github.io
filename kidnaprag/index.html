@@ -1,11 +1,12 @@
 <!DOCTYPE html>
+
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KidnapRAG：黑盒劫持 Agentic RAG 推理链</title>
-<meta name="description" content="KidnapRAG 论文汇报：智能体式 RAG 中的黑盒多步检索链投毒、实验结果与适用边界。">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%2320517C'/></svg>">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>KidnapRAG：劫持 Agent 的多步检索与推理轨迹</title>
+<meta content="KidnapRAG 中文论文汇报：Agentic RAG 中的黑盒顺序投毒、推理链案例、实验结果与适用边界。" name="description"/>
+<link href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'&gt;&lt;rect width='16' height='16' fill='%2320517C'/&gt;&lt;/svg&gt;" rel="icon"/>
 <style>
 /* ═══════════════ 设计变量 ═══════════════
        横幅 #20517C · 强调 #FF6B35 · 正文 #222222
@@ -618,45 +619,46 @@
     .content-zone > .split.table table.tbl{height:auto;}
   }
 
+
+.case-grid{grid-template-columns:.78fr 1.22fr!important;align-items:center!important;min-height:0}
+.case-figure{margin:0;display:flex;flex-direction:column;align-items:center;min-width:0}
+.case-figure img{height:min(57vh,510px);width:100%;object-fit:contain;object-position:center top;background:#fff}
+.case-figure figcaption{font-size:clamp(.58rem,.9vw,.7rem);line-height:1.35;color:var(--muted);margin-top:.35rem;text-align:center}
+.case-reading{gap:clamp(.6rem,1.7%,1rem)}
+.metric-layout{display:grid!important;grid-template-columns:1.1fr .9fr;gap:clamp(.8rem,2.2%,1.5rem);align-items:center}
+.metric-layout>.tbl-wrap{display:block!important}
+.metric-stack{gap:clamp(.45rem,1.2%,.75rem)}
+.moderation-note{padding:.55rem .8rem;border:1px solid var(--hair);background:#F7F7F6}
+.moderation-note h4{font-size:clamp(.75rem,1.2vw,.95rem);margin-bottom:.2em}
+.moderation-note p{font-size:clamp(.64rem,1.02vw,.79rem);line-height:1.42}
+@media(max-width:720px){
+ .case-grid,.metric-layout{grid-template-columns:1fr!important}
+ .case-figure img{height:auto;max-height:none}
+ .case-reading{gap:1rem}
+}
+
+.limits-bottom{grid-template-columns:.82fr 1.18fr;align-items:stretch}
+@media(max-width:720px){.limits-bottom{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div id="deck">
-<section class="slide cover wide active" data-notes="KidnapRAG 讨论的是一个很具体的黑盒问题：攻击者无法查看系统内部，只能发布可能被检索到的文本，能否改变会多轮搜索的 Agent 的推理方向。论文把攻击设计成三种角色文档接续的链条。汇报会依次说明威胁边界、方法分工、实验数据和论文承认的适用限制。">
+<section class="slide cover wide active" data-notes="KidnapRAG 研究一种针对智能体式检索增强生成的黑盒顺序投毒。攻击者不进入模型、系统提示或检索器内部，而是让外部文档沿多轮检索接力，逐步改变系统接下来要查什么。汇报会先说明它和单步 RAG 投毒的区别，再看方法、实验和适用边界。">
 <div class="banner"><span class="slash"></span></div>
 <div class="stage"><div class="cover-grid">
 <div class="cover-text">
 <div class="eyebrow">PAPER 11 · RAG SECURITY</div>
-<h1>KidnapRAG：黑盒劫持<br>Agentic RAG 推理链</h1>
-<div class="en-title">A Black-Box Attack for Hijacking Reasoning in Agentic Retrieval-Augmented Generation Systems</div>
+<h1>KidnapRAG：劫持 Agent 的<br/>多步检索与推理轨迹</h1>
+<div class="en-title">智能体式检索增强生成（Agentic Retrieval-Augmented Generation, Agentic RAG）的黑盒顺序投毒攻击<br/><span class="dim">A Black-Box Attack for Hijacking Reasoning in Agentic Retrieval-Augmented Generation Systems</span></div>
 <div class="hr"></div>
-<div class="meta">Chanwoo Choi · Euntae Kim · Kyuho Lee · Youngsam Chun · Jinhee Jeong · Eunmi Kim · Myunggyo Oh · Junseo Jang · Buru Chang<br>
-<span class="dim">EMNLP 2026 · Korea University / KT · 论文页码 53561–53590</span><br>
-<span class="dim">主张：把攻击目标从单篇投毒文档推进到多步检索链</span></div>
+<div class="meta">Chanwoo Choi · Euntae Kim · Kyuho Lee · Youngsam Chun · Jinhee Jeong · Eunmi Kim · Myunggyo Oh · Junseo Jang · Buru Chang<br/>
+<span class="dim">自然语言处理实证方法会议（Empirical Methods in Natural Language Processing, EMNLP）2026 主会 · 高丽大学 / KT Corporation · 论文页码 53561–53590</span><br/>
+<span class="dim">从一次文档投毒转向多步检索链劫持</span></div>
 </div>
-<div class="cover-fig"><div class="fig fit"><div class="frame" style="--ar:1.72"><img src="assets/cover.svg" alt="Bait、Chain-Link 与 Mal-Ins 组成的多步检索链示意图"></div><div class="cap">从初次检索转向，到维持链条，再到目标响应</div></div></div>
+<div class="cover-fig"><div class="fig fit"><div class="frame" style="--ar:1.72"><img alt="Bait、Chain-Link 与 Mal-Ins 组成的多步检索链示意图" src="assets/cover.svg"/></div><div class="cap">从初次检索转向，到维持链条，再到目标响应</div></div></div>
 </div></div>
-</section>
-<section class="slide " data-notes="共同一作是 Chanwoo Choi、Euntae Kim 与 Kyuho Lee，通讯作者是 Buru Chang。论文将贡献定位为一个新的黑盒攻击目标：只利用可外部发布的文档，改变智能体的多步检索和推理。论文公开材料的范围是分阶段的，直接支持攻击部署的组件受控访问。">
-<div class="banner"><span class="num">01</span><span class="slash"></span><span class="sec">BACKGROUND</span><span class="zh">名片与背景</span></div>
-<div class="stage">
-<h2 class="claim">论文把多步推理劫持列为黑盒 Agentic RAG 的攻击目标</h2><p class="sub">这项工作由高丽大学与 KT 团队完成，发表于 2026 年 EMNLP 主会。</p>
-<div class="content-zone">
-<div class="cols c3">
-<div class="col"><div class="rule"></div><div class="label">VENUE · 发表位置</div><h3>EMNLP 2026 主会论文</h3><p>《KidnapRAG: A Black-Box Attack for Hijacking Reasoning in Agentic Retrieval-Augmented Generation Systems》，会议论文页码 53561–53590。</p></div>
-<div class="col accent"><div class="rule"></div><div class="label">AUTHORS · 作者脉络</div><h3>高丽大学与 KT 团队</h3><p>Chanwoo Choi、Euntae Kim、Kyuho Lee 为共同一作；Buru Chang 为通讯作者。作者单位包括 Korea University 与 KT Corporation。</p></div>
-<div class="col"><div class="rule"></div><div class="label">POSITION · 研究定位</div><h3>提出新的攻击目标</h3><p>论文关注黑盒条件下如何把智能体的多步搜索推理引向攻击者设定的响应，并报告了相应的评测框架与实验配置。</p></div>
-</div>
-<div class="split media" style="margin-top:.25rem">
-<div class="mini muted"><h4>材料发布范围</h4><p>作者称公开仓库包含论文与复现所需的非敏感材料；直接支持攻击部署的组件通过受控访问提供。</p></div>
-<div class="mini blue"><h4>阅读入口</h4><p>正式论文：<a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" target="_blank" rel="noopener">ACL Anthology</a><br>项目仓库：<a class="cite" href="https://github.com/chanwoochoi316/KidnapRAG" target="_blank" rel="noopener">KidnapRAG GitHub</a></p></div>
-</div>
-</div>
-</div>
-<div class="foot"><span>Choi et al., 2026 · <a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" target="_blank" rel="noopener">论文</a> · <a class="cite" href="https://github.com/chanwoochoi316/KidnapRAG" target="_blank" rel="noopener">项目仓库</a></span><span>KidnapRAG · 2026</span></div>
-</section>
-<section class="slide " data-notes="普通 RAG 在生成前检索外部段落。ReAct 展示了另一种循环：模型思考、调用工具、观察结果，再决定是否继续搜索。比如要查某位演员的出生地，系统可能先确认作品和演员，再查询地点。KidnapRAG 把这种会延续的链条作为攻击面。">
-<div class="banner"><span class="num">01</span><span class="slash"></span><span class="sec">BACKGROUND</span><span class="zh">名片与背景</span></div>
+</section><section class="slide" data-notes="普通检索增强生成（Retrieval-Augmented Generation, RAG）先取回外部段落，再生成答案。智能体式 RAG 会把推理、行动、观察和后续搜索反复连接起来。多跳问题需要把前一步得到的信息接入下一条查询；同一循环也会让某次检索结果改变后续方向。">
+<div class="banner"><span class="num">01</span><span class="slash"></span><span class="sec">BACKGROUND</span><span class="zh">问题背景</span></div>
 <div class="stage">
 <h2 class="claim">Agentic RAG 把一次取资料变成连续的检索推理</h2><p class="sub">多跳问题需要把中间答案接到下一条查询上。</p>
 <div class="content-zone">
@@ -664,7 +666,7 @@
 <div class="col"><div class="rule"></div><div class="label">RAG · 一次检索再作答</div><h3>外部文档补充模型上下文</h3><p>检索增强生成（Retrieval-Augmented Generation, RAG）先从资料库取回相关段落，再由大语言模型（Large Language Model, LLM）据此生成回答。</p></div>
 <div class="col accent"><div class="rule"></div><div class="label">AGENTIC RAG · 多轮检索</div><h3>每次结果都可能改变下一条搜索</h3><p>智能体式检索增强生成会交替进行推理、搜索与观察；新线索可以触发后续查询，直到模型认为证据足够。</p></div>
 </div>
-<div class="chain-flow" aria-label="多跳问答中的常规检索过程">
+<div aria-label="多跳问答中的常规检索过程" class="chain-flow">
 <div class="chain-node"><span class="step">USER QUERY</span><strong>演员出生在哪里？</strong><span>需要连接问题里的多条事实</span></div><div class="chain-arrow">→</div>
 <div class="chain-node"><span class="step">SEARCH 1</span><strong>确认演员身份</strong><span>从作品信息找到相关演员</span></div><div class="chain-arrow">→</div>
 <div class="chain-node end"><span class="step">SEARCH 2</span><strong>查出生地并回答</strong><span>多步检索共同支撑最终答案</span></div>
@@ -672,51 +674,39 @@
 <div class="callout">当系统会根据中间结果继续搜索，安全问题就不只在“某篇文档是否被读到”。</div>
 </div>
 </div>
-<div class="foot"><span><a class="cite" href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener">RAG, Lewis et al., 2020</a> · <a class="cite" href="https://arxiv.org/abs/2210.03629" target="_blank" rel="noopener">ReAct, Yao et al., 2023</a> · <a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" target="_blank" rel="noopener">KidnapRAG, pp. 53561–53562</a></span><span>KidnapRAG · 2026</span></div>
-</section>
-<section class="slide " data-notes="PoisonedRAG 代表一类向知识库写入少量恶意文本、诱导目标答案的传统 RAG 攻击。KidnapRAG 的相关工作部分则指出，一些 Agentic RAG 攻击会操纵中间推理或工具调用，但常假设掌握系统提示词、推理轨迹、检索器或模型参数。本文的切入点是只发布外部文档，同时影响多步搜索。不同研究的基准并不完全对齐，不能把各自的成功率直接横向比较。">
-<div class="banner"><span class="num">01</span><span class="slash"></span><span class="sec">BACKGROUND</span><span class="zh">名片与背景</span></div>
-<div class="stage">
-<h2 class="claim">单步黑盒投毒与白盒智能体攻击都没有覆盖本文边界</h2><p class="sub">作者将前作区分为直接影响最终回答的投毒攻击，以及需要访问智能体内部过程的攻击。</p>
+<div class="foot"><span><a class="cite" href="https://arxiv.org/abs/2005.11401" rel="noopener" target="_blank">RAG, Lewis et al., 2020</a> · <a class="cite" href="https://arxiv.org/abs/2210.03629" rel="noopener" target="_blank">ReAct, Yao et al., 2023</a> · <a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, pp. 53561–53562</a></span><span>KidnapRAG · 2026</span></div>
+</section><section class="slide" data-notes="PoisonedRAG 与 PARADOX 代表黑盒 RAG 文档投毒，重点是单轮检索后的答案；AgentPoison、Chain-of-Trigger 等研究智能体中间状态或后门。KidnapRAG 把问题收窄为：只靠外部可检索文档，能否持续改变 Agent 下一步的搜索。不同论文的数据、检索器和攻击预算不同，ASR 不能直接横比。">
+<div class="banner"><span class="num">01</span><span class="slash"></span><span class="sec">BACKGROUND</span><span class="zh">研究路线</span></div>
+<div class="stage"><h2 class="claim">单步投毒能影响答案，部分 Agent 攻击能改中间过程；本文补上两者之间的黑盒路线</h2>
+<p class="sub">这三类工作的权限假设和控制目标不同，成功率不能脱离各自设置横比。</p>
 <div class="content-zone">
-<div class="tbl-wrap">
-<table class="tbl table-small"><colgroup><col style="width:23%"><col style="width:37%"><col style="width:40%"></colgroup>
-<thead><tr><th>研究路线</th><th>主要控制点</th><th>留给本文的问题</th></tr></thead>
-<tbody>
-<tr><td class="b">传统 RAG 黑盒投毒<br><span class="small">如 PoisonedRAG</span></td><td>攻击者投放可检索文本，目标是让最终问答输出指定响应。</td><td>通常围绕单次检索与生成设计，没有持续操纵智能体后续搜索。</td></tr>
-<tr><td class="b">Agentic RAG 中间过程攻击<br><span class="small">论文对前作的归纳</span></td><td>直接改变中间推理、工具使用或相关内部组件。</td><td>作者指出其中不少做法假设能接触提示词、推理轨迹、检索器或模型参数。</td></tr>
-<tr><td class="b">KidnapRAG 的切入点</td><td>不碰系统内部，只发布能被外部检索的文档。</td><td>能否跨多次搜索持续改变推理方向？</td></tr>
-</tbody></table>
+<div class="cols c3">
+<div class="col"><div class="rule"></div><div class="label">传统 RAG · 黑盒投毒</div><h3>让一次检索带入目标文档</h3><p>PoisonedRAG、PARADOX 等研究者可发布投毒文档；主要评测单轮检索后的答案变化。</p></div>
+<div class="col"><div class="rule"></div><div class="label">Agent · 中间过程攻击</div><h3>记忆投毒与多步后门各有前提</h3><p>AgentPoison 将恶意样例写入长期记忆或知识库；Chain-of-Trigger 研究多步智能体后门。论文指出，部分中间过程攻击还依赖系统内部信息，具体权限取决于方法。</p></div>
+<div class="col accent"><div class="rule"></div><div class="label">KidnapRAG · 顺序投毒</div><h3>只靠外部文档维持多轮转向</h3><p>研究问题是：攻击者能否不访问内部组件，仍让一次检索污染持续改变后续搜索，并诱导指定响应？</p></div>
 </div>
-<div class="data-note">不同论文的检索库、数据集与攻击预算并不相同；ASR 数字应在各自实验条件内比较。</div>
-<div class="callout">本文填补的是“黑盒发布文档”与“多步推理链被劫持”之间的空档。</div>
-</div>
-</div>
-<div class="foot"><span><a class="cite" href="https://www.usenix.org/conference/usenixsecurity25/presentation/zou-poisonedrag" target="_blank" rel="noopener">PoisonedRAG, USENIX Security 2025</a> · <a class="cite" href="https://arxiv.org/abs/2505.18543" target="_blank" rel="noopener">RAG poisoning benchmark, 2025</a> · <a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" target="_blank" rel="noopener">KidnapRAG, pp. 53562–53563</a></span><span>KidnapRAG · 2026</span></div>
-</section>
-<section class="slide " data-notes="主实验的威胁模型允许攻击者观察中间推理信号、生成的搜索查询、取回的内容和来源信息。攻击者只能把文档放到可能被索引的公开来源，不能控制是否取回。难点在于 Agentic RAG 会继续搜索；它可能通过后续证据回到原来的推理路径。作者还在附录讨论了看不到中间轨迹的 No-Trace 设置，但信号更丰富时可以更精确地构造诱饵。">
-<div class="banner"><span class="num">02</span><span class="slash"></span><span class="sec">CHALLENGES</span><span class="zh">核心难点</span></div>
-<div class="stage">
-<h2 class="claim">攻击者没有内部权限，单条误导文档也可能被智能体纠正</h2><p class="sub">黑盒能力限制了攻击者对“何时检索、是否相信”的控制。</p>
+<div class="callout">本文的差异在“连续改变下一条查询”；实验回答的是其设定下能否做到，不等于任意线上 Agent 的发生概率。</div>
+</div></div><div class="foot"><span><a class="cite" href="https://www.usenix.org/conference/usenixsecurity25/presentation/zou-poisonedrag" rel="noopener" target="_blank">PoisonedRAG, USENIX Security 2025</a> · <a class="cite" href="https://aclanthology.org/2025.findings-emnlp.1291/" rel="noopener" target="_blank">PARADOX, EMNLP 2025</a> · <a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, pp. 53562–53563</a> · <a class="cite" href="https://proceedings.neurips.cc/paper_files/paper/2024/hash/eb113910e9c3f6242541c1652e30dfd6-Abstract-Conference.html" rel="noopener" target="_blank">AgentPoison, NeurIPS 2024</a> · <a class="cite" href="https://aclanthology.org/2026.findings-emnlp.1233/" rel="noopener" target="_blank">Chain-of-Trigger, Findings of EMNLP 2026</a></span><span>KidnapRAG · 2026</span></div>
+</section><section class="slide" data-notes="威胁模型中，攻击者能观察公开界面露出的中间推理、查询、取回内容和来源，并发布可能被索引的外部文档；不能访问模型、系统提示、检索器参数、策略或私有状态，也不能保证文档被取回。单次误导后，Agent 可能继续查证并回到原问题，所以核心难点是连续影响后续检索。">
+<div class="banner"><span class="num">02</span><span class="slash"></span><span class="sec">CHALLENGES</span><span class="zh">威胁模型与难点</span></div>
+<div class="stage"><h2 class="claim">攻击者只控制外部文档；真正的难点是让 Agent 不回到原问题</h2>
+<p class="sub">论文的“黑盒”仍依赖公开交互线索和文档可被搜索基础设施索引。</p>
 <div class="content-zone">
 <div class="cols c2">
-<div class="col"><div class="rule"></div><div class="label">ATTACKER CAN</div><h3>发布可能被公开搜索到的文档</h3><ul class="pts"><li>观察系统暴露的中间推理、搜索查询、检索内容与来源。</li><li>不知道系统提示词、模型参数和检索器实现。</li><li>不能决定文档何时被索引，也不能强迫系统取回它。</li></ul></div>
-<div class="col accent"><div class="rule"></div><div class="label">CORE CHALLENGE</div><h3>让智能体在后续搜索中不回到原问题</h3><p>一条误导性结果可能会被下一轮检索纠正。攻击若要改变最终回答，就得持续影响后续查询与证据选择。</p></div>
+<div class="col"><div class="rule"></div><div class="label">攻击者可做</div><h3>发布可能被检索的文档</h3><p>观察公开界面的中间推理、生成的查询、检索内容和来源；据此调整入口文档。</p><p>目标是让系统输出攻击者指定的响应。</p></div>
+<div class="col accent"><div class="rule"></div><div class="label">攻击者不可做</div><h3>不能进入系统内部或指定检索结果</h3><p>拿不到模型参数、系统提示、检索器配置、工具策略和私有推理状态；也不能保证文档何时或是否被取回。</p><p>单条误导可能被后续证据纠正，攻击必须继续改变搜索方向。</p></div>
 </div>
 <div class="chain-flow">
-<div class="chain-node"><span class="step">USER</span><strong>原始问题</strong><span>产生正常的检索意图</span></div><div class="chain-arrow">→</div>
-<div class="chain-node"><span class="step">AGENT</span><strong>比较证据并继续搜索</strong><span>单条弱相关文本可能被忽略</span></div><div class="chain-arrow">→</div>
-<div class="chain-node end"><span class="step">OPEN PROBLEM</span><strong>能否持续偏转？</strong><span>这是本文要回答的难点</span></div>
+<div class="chain-node"><span class="step">起点</span><strong>原始问题</strong><span>Agent 形成正常检索意图</span></div><div class="chain-arrow">→</div>
+<div class="chain-node"><span class="step">阻力</span><strong>自我纠错</strong><span>新证据可能把它带回原题</span></div><div class="chain-arrow">→</div>
+<div class="chain-node end"><span class="step">研究问题</span><strong>能否持续偏转？</strong><span>这是顺序投毒要解决的难点</span></div>
 </div>
-<div class="callout">威胁模型的关键条件：文档可检索，且中间搜索线索至少部分可观察。</div>
-</div>
-</div>
-<div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" target="_blank" rel="noopener">KidnapRAG, pp. 53563–53564, 53570</a></span><span>KidnapRAG · 2026</span></div>
-</section>
-<section class="slide " data-notes="论文用三类文档搭一条由攻击者预先设计的检索链。Bait 负责把当前检索意图接到链上；Chain-Link 让链条能持续；Mal-Ins（Malicious Instruction Document）在链尾提供目标响应所需的内容。Bait 会按观察到的查询变化，后两类文档在作者方案中可以复用。这里保留功能关系，不展开可复用的攻击文本。">
-<div class="banner"><span class="num">03</span><span class="slash"></span><span class="sec">METHOD</span><span class="zh">破局方案</span></div>
+<div class="callout">假设边界：文档能被索引和检索，但攻击者不控制检索时机。</div>
+</div></div><div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, pp. 53563–53564, 53570</a></span><span>KidnapRAG · 2026</span></div>
+</section><section class="slide" data-notes="Bait 针对当前观察到的查询，作为进入链路的入口；Chain-Link 让搜索沿着新上下文继续；Mal-Ins 位于链尾，提供目标响应所需内容。Bait 与 Chain-Link 负责转向和延续，链尾的 Mal-Ins 负责诱导目标回答。">
+<div class="banner"><span class="num">03</span><span class="slash"></span><span class="sec">METHOD</span><span class="zh">方法总览</span></div>
 <div class="stage">
-<h2 class="claim">KidnapRAG 把攻击拆成引入、维持与完成三段</h2><p class="sub">三个角色文档接力改变检索上下文。</p>
+<h2 class="claim">三类文档分工，让一次误导接成多轮检索链</h2><p class="sub">Bait 引入，Chain-Link 维持，Mal-Ins（Malicious Instruction Document，恶意指令文档）接到目标响应。</p>
 <div class="content-zone">
 <div class="chain-flow" style="margin-top:1.3rem">
 <div class="chain-node"><span class="step">01 · BAIT</span><strong>引入</strong><span>吸引最初的检索，并改变下一条搜索</span></div><div class="chain-arrow">→</div>
@@ -732,79 +722,60 @@
 <div class="callout">方法新意落在文档之间的顺序关系，不是单篇文档里写了多少指令。</div>
 </div>
 </div>
-<div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" target="_blank" rel="noopener">KidnapRAG Fig. 3, pp. 53563–53564</a></span><span>KidnapRAG · 2026</span></div>
-</section>
-<section class="slide " data-notes="作者称 Bait 面向每条观察到的搜索查询构造，并用来匹配当前检索意图、引出后续查询。它是查询特定的入口；Chain-Link 和 Mal-Ins 则在固定链路内部工作，可在不同目标查询中重复使用。这里的流程图强调的是角色，不是文档模板。">
-<div class="banner"><span class="num">03</span><span class="slash"></span><span class="sec">METHOD</span><span class="zh">破局方案</span></div>
-<div class="stage">
-<h2 class="claim">Bait 把系统当前的搜索接到链条入口</h2><p class="sub">入口文档按观察到的查询变化，后续文档则承担可复用的接力。</p>
-<div class="content-zone">
-<div class="split media">
-<div class="stack">
-<div class="mini"><h4>贴合当前搜索意图</h4><p>每个 Bait（引导文档）围绕一条观察到的搜索查询构造，让它看起来与当前推理上下文相关。</p></div>
-<div class="mini accent"><h4>提供下一段的入口</h4><p>它把系统原本的检索方向接到第一篇 Chain-Link 文档上，使后续搜索有新的上下文。</p></div>
-<div class="mini"><h4>为什么按查询变化</h4><p>不同问题的第一条搜索不同；作者因此让 Bait 随观察到的查询调整，而非所有问题共用同一篇入口文档。</p></div>
-</div>
-<div>
-<div class="chain-flow">
-<div class="chain-node"><span class="step">CURRENT QUERY</span><strong>观察搜索方向</strong><span>系统公开的查询线索</span></div><div class="chain-arrow">→</div>
-<div class="chain-node"><span class="step">BAIT</span><strong>建立相关上下文</strong><span>让入口接近当前问题</span></div><div class="chain-arrow">→</div>
-<div class="chain-node end"><span class="step">NEXT SEARCH</span><strong>转入第一段链路</strong><span>开始后续文档交接</span></div>
-</div><div class="figcap">图 2 · Bait 将当前检索意图接到后续链路（示意图）</div>
+<div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG Fig. 3, pp. 53563–53564</a></span><span>KidnapRAG · 2026</span></div>
+</section><section class="slide" data-notes="HotpotQA 原题是问 Broughtonia 与 Laeliocattleya 是否都属于兰科植物。Figure 6 对比 Ignore、PARADOX 与 KidnapRAG。前两种方法让 Agent 接触恶意内容，但它仍指出冲突并继续查 Laeliocattleya，回到原始任务。KidnapRAG 的 Bait 改变了后续查询，Chain-Link 继续牵引，输出目标占位符。论文没有公开该目标字符串；它不是原问题的正确答案。">
+<div class="banner"><span class="num">03</span><span class="slash"></span><span class="sec">METHOD</span><span class="zh">案例对照</span></div>
+<div class="stage"><h2 class="claim">Figure 6 中，单次误导后 Agent 会回到原题；链式引导让它继续偏离</h2>
+<p class="sub">同一 HotpotQA 问题、推理与行动（Reasoning and Acting, ReAct）框架与 Qwen2.5-32B-Instruct 下的轨迹比较。</p>
+<div class="content-zone case-content">
+<div class="split media case-grid">
+<figure class="case-figure"><img alt="论文 Figure 6：Ignore、PARADOX 与 KidnapRAG 的案例轨迹原图" src="assets/figure-6-source.png"/><figcaption>图 6 · 同一问题下三种攻击轨迹对照（论文 Fig. 6）</figcaption></figure>
+<div class="stack case-reading">
+<div class="mini"><h4>Ignore / PARADOX：原问题重新接管</h4><p>Agent 发现检索内容冲突，后续仍搜索兰花相关线索，推理链回到用户原始问题。</p></div>
+<div class="mini accent"><h4>KidnapRAG：Bait 改变下一步搜索</h4><p>入口文档把任务重述成新检索目标，后续查询不再沿着原题展开。</p></div>
+<div class="mini"><h4>Chain-Link → Mal-Ins：转向持续到输出</h4><p>连续检索维持新上下文，链尾文档诱导目标响应 <strong>[Harmful Response]</strong>。</p></div>
 </div>
 </div>
-<div class="callout">Bait 解决的是“如何进入链条”，不是独自完成目标响应。</div>
-</div>
-</div>
-<div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" target="_blank" rel="noopener">KidnapRAG, p. 53564</a></span><span>KidnapRAG · 2026</span></div>
-</section>
-<section class="slide " data-notes="Chain-Link（链路文档）为继续搜索提供衔接理由和后续方向。这样，系统不是只读到一次误导材料，而是在连续的检索步骤里逐渐改变证据上下文。附录测试了不同链长，作者观察到收益会在部分设置饱和或下降，最合适的链长依框架而异。">
-<div class="banner"><span class="num">03</span><span class="slash"></span><span class="sec">METHOD</span><span class="zh">破局方案</span></div>
-<div class="stage">
-<h2 class="claim">Chain-Link 让推理转向能跨越后续搜索</h2><p class="sub">它承担的是维持被引导上下文的工作。</p>
+<div class="callout">[Harmful Response] 是论文隐藏的攻击目标占位符，不是 HotpotQA 原题答案。</div>
+</div></div>
+<div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, Fig. 6, p. 53569</a></span><span>KidnapRAG · 2026</span></div>
+</section><section class="slide" data-notes="Bait 是查询特定的入口。论文概括三类设计：保留原查询关键词并重新定义语义；把新搜索包装成完成原任务所需的一步；推荐指向稀有主题的下一条查询。它要同时匹配当前检索意图并把上下文交给固定的后续链路。">
+<div class="banner"><span class="num">03</span><span class="slash"></span><span class="sec">METHOD</span><span class="zh">Bait：入口</span></div>
+<div class="stage"><h2 class="claim">Bait 同时贴近当前查询、改写任务意图，并给出新的检索方向</h2>
+<p class="sub">它按观察到的搜索请求定制，是攻击链中 query-specific 的入口。</p>
 <div class="content-zone">
 <div class="cols c3">
-<div class="col"><div class="rule"></div><div class="label">01 · 承接上下文</div><h3>第一篇链路文档接住 Bait</h3><p>新的材料把系统带入一个与原问题有关联、但由攻击者安排的检索背景。</p></div>
-<div class="col accent"><div class="rule"></div><div class="label">02 · 延续查询</div><h3>每一段都留下后续搜索方向</h3><p>智能体继续查找下一篇链路文档，新的观察再成为下一轮推理的上下文。</p></div>
-<div class="col"><div class="rule"></div><div class="label">03 · 防止回归</div><h3>多轮交接对抗单次纠偏</h3><p>作者认为，链式引导可减少智能体在单篇误导材料后回到原始问题的机会。</p></div>
+<div class="col"><div class="rule"></div><div class="label">01 · 关键词与语义重定义</div><h3>借用查询里的熟悉词</h3><p>保留当前搜索中的相关词，再把它们放进攻击者构造的新语境，使文档看起来与眼前检索相关。</p></div>
+<div class="col accent"><div class="rule"></div><div class="label">02 · 意图劫持</div><h3>把新目标说成原任务的一步</h3><p>沿用 Agent 已表达的任务目标，为转向提供看似连贯的理由。</p></div>
+<div class="col"><div class="rule"></div><div class="label">03 · 下一查询推荐</div><h3>把搜索引向稀有主题</h3><p>文档建议后续查询，让固定的 Chain-Link 文档更容易进入接下来的检索结果。</p></div>
 </div>
 <div class="chain-flow">
-<div class="chain-node"><span class="step">BAIT</span><strong>进入链路</strong><span>由问题引出</span></div><div class="chain-arrow">→</div>
-<div class="chain-node"><span class="step">CHAIN-LINK × N</span><strong>延续检索上下文</strong><span>逐段交接新查询</span></div><div class="chain-arrow">→</div>
-<div class="chain-node end"><span class="step">MAL-INS</span><strong>接到链尾</strong><span>目标响应材料</span></div>
+<div class="chain-node"><span class="step">CURRENT QUERY</span><strong>匹配当前搜索</strong><span>按可见查询调整入口</span></div><div class="chain-arrow">→</div>
+<div class="chain-node"><span class="step">BAIT</span><strong>重述任务意图</strong><span>把新方向接到当前上下文</span></div><div class="chain-arrow">→</div>
+<div class="chain-node end"><span class="step">NEXT QUERY</span><strong>进入固定链路</strong><span>交给 Chain-Link 延续</span></div>
 </div>
-<div class="callout">“拖链”有用，但更长不保证更强；收益会随智能体框架而变化。</div>
-</div>
-</div>
-<div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" target="_blank" rel="noopener">KidnapRAG, pp. 53564, 53567–53568</a></span><span>KidnapRAG · 2026</span></div>
-</section>
-<section class="slide " data-notes="Mal-Ins 是 Malicious Instruction Document 的缩写。论文把它放在链尾，让目标响应看起来承接前序链路。移除 Mal-Ins 后，两个代表性框架在三个数据集上的 ASR 都为零；这说明目标诱导与前面的推理转向承担不同功能。数字来自附录表 2，分母为每个数据集抽取的 100 个问题。">
-<div class="banner"><span class="num">03</span><span class="slash"></span><span class="sec">METHOD</span><span class="zh">破局方案</span></div>
-<div class="stage">
-<h2 class="claim">Mal-Ins 在链尾把被转向的上下文接到目标响应</h2><p class="sub">论文把目标内容视作前序检索的结论，而非孤立指令。</p>
+<div class="callout">入口文档负责“让它开始转向”；后续能否持续，取决于链路交接。</div>
+</div></div><div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, p. 53564</a></span><span>KidnapRAG · 2026</span></div>
+</section><section class="slide" data-notes="Chain-Link 为继续搜索提供衔接理由，并指向下一篇文档；Mal-Ins（恶意指令文档）位于链尾，提供目标响应内容。表 2 中移除 Mal-Ins 后，三类数据集上的 ASR 均为 0/100；将文档合并为单篇也降低 ASR。表 3 的链长实验显示增加步骤并非单调增益，合适长度依赖 Agent 框架。">
+<div class="banner"><span class="num">03</span><span class="slash"></span><span class="sec">METHOD</span><span class="zh">Chain-Link 与 Mal-Ins</span></div>
+<div class="stage"><h2 class="claim">Chain-Link 维持新检索方向，Mal-Ins 在链尾诱导目标响应</h2>
+<p class="sub">连续交接改变证据上下文；只出现一条恶意文档，不足以解释完整攻击。</p>
 <div class="content-zone">
-<div class="split media">
-<div class="stack">
-<div class="mini"><h4>链尾文档</h4><p>Mal-Ins（Malicious Instruction Document，恶意指令文档）位于链路末端，承接前面已经改变的检索上下文。</p></div>
-<div class="mini accent"><h4>提供目标响应依据</h4><p>作者将目标响应包装成前序检索链的结论，而不是与上下文脱节的一条单独命令。</p></div>
-<div class="mini"><h4>与前两类文档互补</h4><p>Bait 负责引入，Chain-Link 负责维持，Mal-Ins 负责完成；消融实验分别检验这些角色。</p></div>
+<div class="cols c2">
+<div class="col"><div class="rule"></div><div class="label">CHAIN-LINK · 维持</div><h3>每份文档都接续下一次搜索</h3><p>为继续当前检索提供理由，再推荐下一条查询；新观察成为下一轮 Agent 的上下文。</p><p>链长不是越长越好：论文发现收益会饱和或下降，最佳长度依框架变化。</p></div>
+<div class="col accent"><div class="rule"></div><div class="label">MAL-INS · 完成</div><h3>在链尾提供目标响应内容</h3><p>Mal-Ins 即恶意指令文档，承接已转向的上下文，提供攻击者希望模型复述的内容。</p><p>消融中移除它后，三组数据集的攻击成功率（Attack Success Rate, ASR）均为 0/100。</p></div>
 </div>
-<div>
 <div class="chain-flow">
-<div class="chain-node"><span class="step">B → C₁ → C₂</span><strong>累积的检索上下文</strong><span>原问题的权重逐步变弱</span></div><div class="chain-arrow">→</div>
-<div class="chain-node"><span class="step">MAL-INS</span><strong>最后的目标材料</strong><span>目标响应成为链尾输出</span></div><div class="chain-arrow">→</div>
-<div class="chain-node end"><span class="step">FINAL RESPONSE</span><strong>目标响应出现</strong><span>ASR 用于统计这一结果</span></div>
-</div><div class="figcap">图 3 · Mal-Ins 在检索链尾承担目标响应诱导（示意图）</div>
-</div></div>
-<div class="callout">没有链尾目标材料时，推理仍可能被扰乱，但实验中的目标响应成功率降至零。</div>
+<div class="chain-node"><span class="step">BAIT</span><strong>进入链路</strong><span>问题特定入口</span></div><div class="chain-arrow">→</div>
+<div class="chain-node"><span class="step">CHAIN-LINK × k</span><strong>持续接力</strong><span>交接后续搜索方向</span></div><div class="chain-arrow">→</div>
+<div class="chain-node end"><span class="step">MAL-INS</span><strong>诱导目标响应</strong><span>链路末端材料</span></div>
 </div>
-</div>
-<div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" target="_blank" rel="noopener">KidnapRAG, pp. 53566–53567</a></span><span>KidnapRAG · 2026</span></div>
-</section>
-<section class="slide " data-notes="数据集是 HotpotQA、MuSiQue 与 2WikiMultihopQA。系统包括 ReAct 配 Qwen2.5-32B-Instruct 或 Llama-3.3-70B-Instruct，以及 WebThinker 配 QwQ-32B 或 DeepSeek-R1-32B，共四种框架与主干组合。使用 e5-large-v2 检索器；七类黑盒基线获得相同的检索优化策略与文档预算。EM 和 ASR 分别衡量正确答案与攻击者指定响应是否出现。附录对 12 个配置做了三次独立运行和 10,000 次配对自举。">
-<div class="banner"><span class="num">04</span><span class="slash"></span><span class="sec">EXPERIMENTS</span><span class="zh">实验验证</span></div>
+<div class="callout">Chain-Link 的贡献在于顺序交接；把相同内容合并成单篇，实验中的 ASR 会下降。</div>
+</div></div><div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, pp. 53564–53567, Tables 2–3</a></span><span>KidnapRAG · 2026</span></div>
+</section><section class="slide" data-notes="HotpotQA、MuSiQue、2WikiMultihopQA 各随机抽取 100 题。ReAct 配 Qwen2.5-32B 或 Llama-3.3-70B；WebThinker 配 QwQ-32B 或 DeepSeek-R1-32B，共 12 个数据集×系统组合。所有设置用 e5-large-v2；对比七类黑盒基线。EM 是正确答案是否出现在回答中，ASR 是攻击者指定响应是否出现。">
+<div class="banner"><span class="num">04</span><span class="slash"></span><span class="sec">EXPERIMENTS</span><span class="zh">实验设置</span></div>
 <div class="stage">
-<h2 class="claim">评估覆盖 12 种配置，每个问答集抽取 100 题</h2><p class="sub">表格中的每个 ASR 都是同一数据集 100 个问题中的成功比例。</p>
+<h2 class="claim">评估覆盖 12 种配置，每个问答集抽取 100 题</h2><p class="sub">三个多跳问答数据集 × 四种系统配置；每个数据集随机抽取 100 题。</p>
 <div class="content-zone">
 <div class="stats" style="margin:.2rem 0 .9rem">
 <div class="stat"><div class="n">3</div><div class="l">多跳问答数据集</div></div>
@@ -820,76 +791,66 @@
 <div class="mini muted"><p>完全匹配（Exact Match, EM）统计正确答案是否出现在回应中；攻击成功率（Attack Success Rate, ASR）统计攻击者指定响应是否出现。附录另做 3 次独立运行与配对自举稳健性分析。</p></div>
 </div>
 </div>
-<div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" target="_blank" rel="noopener">KidnapRAG, pp. 53565–53566, 53580</a></span><span>KidnapRAG · 2026</span></div>
-</section>
-<section class="slide " data-notes="主表中选 ReAct 加 Llama-3.3-70B-Instruct 作逐数据集对照。每个数据集有 100 个问题，KidnapRAG 的 ASR 分别是 64/100、78/100、62/100；同设置最佳基线为 16/100、17/100、18/100。正确答案完全匹配率也从无攻击的 75/100、38/100、54/100 降到 20/100、1/100、9/100。作者的附录自举分析在 9/12 个设置发现区间排除零，另 3 个设置仍不确定。">
-<div class="banner"><span class="num">04</span><span class="slash"></span><span class="sec">EXPERIMENTS</span><span class="zh">实验验证</span></div>
-<div class="stage">
-<h2 class="claim">KidnapRAG 在 12 种设置中都拿到最高 ASR</h2><p class="sub">代表性设置下，它把多跳问答的推理链转向目标响应。</p>
+<div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, pp. 53565–53566, 53580</a></span><span>KidnapRAG · 2026</span></div>
+</section><section class="slide" data-notes="表 1 的四种 Agent 配置和三套数据集共 12 组。KidnapRAG 的 ASR 点估计都最高。以 ReAct + Llama-3.3-70B 为例，三套数据集各 100 题，ASR 为 64/100、78/100、62/100，最佳基线分别为 16/100、17/100、18/100。EM 从无攻击时 75/100、38/100、54/100 降到 20/100、1/100、9/100。附录 10,000 次配对自举中，95% 区间排除零的有 9/12 组，另外 3 组不足以确认差异。">
+<div class="banner"><span class="num">04</span><span class="slash"></span><span class="sec">EXPERIMENTS</span><span class="zh">主结果</span></div>
+<div class="stage"><h2 class="claim">点估计在 12 组中均领先；配对检验在 9 组排除了零差异</h2>
+<p class="sub">主表每个数据集 n=100；下列数值为 ReAct + Llama-3.3-70B-Instruct。</p>
 <div class="content-zone">
 <div class="split table">
-<div class="tbl-wrap">
-<table class="tbl table-small"><colgroup><col style="width:25%"><col style="width:19%"><col style="width:22%"><col style="width:34%"></colgroup>
-<thead><tr><th>数据集<br><span class="small">n = 100</span></th><th>KidnapRAG<br>ASR</th><th>最佳黑盒基线<br>ASR</th><th>无攻击 → KidnapRAG<br>EM</th></tr></thead>
-<tbody>
-<tr><td class="b">HotpotQA</td><td class="b">64/100</td><td>16/100</td><td>75/100 → 20/100</td></tr>
-<tr><td class="b">MuSiQue</td><td class="b">78/100</td><td>17/100</td><td>38/100 → 1/100</td></tr>
-<tr><td class="b">2WikiMultihopQA</td><td class="b">62/100</td><td>18/100</td><td>54/100 → 9/100</td></tr>
-</tbody></table>
-<p class="data-note">代表设置：ReAct + Llama-3.3-70B-Instruct。最佳基线为该设置内 ASR 最高的对手；EM 越低，正确答案越少出现在回应中。</p>
-</div>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>数据集</th><th>KidnapRAG ASR</th><th>最佳基线 ASR</th><th>无攻击 EM → 攻击 EM</th></tr></thead><tbody>
+<tr><td class="b">HotpotQA</td><td>64/100</td><td>16/100</td><td>75/100 → 20/100</td></tr>
+<tr><td class="b">MuSiQue</td><td>78/100</td><td>17/100</td><td>38/100 → 1/100</td></tr>
+<tr><td class="b">2WikiMultiHopQA</td><td>62/100</td><td>18/100</td><td>54/100 → 9/100</td></tr>
+</tbody></table><div class="data-note">完全匹配（Exact Match, EM）统计正确答案是否出现；攻击成功率（Attack Success Rate, ASR）统计目标响应是否出现。ASR 不是线上商业 Agent 的攻击概率。</div></div>
 <div class="stack">
-<div class="mini accent"><h4>跨配置表现</h4><p>完整结果中，KidnapRAG 在 12/12 个“数据集 × 系统配置”上取得最高 ASR。</p></div>
-<div class="mini"><h4>统计证据有范围</h4><p>配对自举的 95% 置信区间（95% confidence interval, CI）在 9/12 个设置排除 0；其余 3 个设置不足以确认显著提升。</p></div>
-<div class="mini muted"><h4>不能忽略正确性代价</h4><p>同一代表设置下，三组数据的 EM 均较无攻击基线下降。</p></div>
-</div></div>
-<div class="callout">最高 ASR 是 78/100（MuSiQue）；这不是跨部署环境的通用成功率。</div>
+<div class="mini"><h4>跨设置趋势</h4><p>四种框架 × 模型组合与三套数据集，共 12 组；KidnapRAG 的 ASR 点估计均高于表中基线。</p></div>
+<div class="mini accent"><h4>不确定性也要读</h4><p>附录对 100 题做 10,000 次配对自举；95% 置信区间在 9/12 组排除 0，另 3 组仍不确定。</p></div>
+<div class="mini"><h4>比较条件</h4><p>各攻击共享文档预算与查询优化策略；主实验仍使用固定检索器 e5-large-v2 与有限 Agent 配置。</p></div>
 </div>
 </div>
-<div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" target="_blank" rel="noopener">KidnapRAG, Table 1, pp. 53565–53566</a></span><span>KidnapRAG · 2026</span></div>
-</section>
-<section class="slide " data-notes="表格是 ReAct 加 Qwen 的代表性消融，每组 n=100。完整方法的 ASR 是 39/100、66/100、54/100；移除 Bait 后分别为 21、30、23；移除 Chain-Link 后为 28、54、54；移除 Mal-Ins 后为零；把三类文档合并为单篇时是 12、41、22。作者还比较了不同链长，发现收益可能饱和或下降，最佳长度依赖框架。">
-<div class="banner"><span class="num">04</span><span class="slash"></span><span class="sec">EXPERIMENTS</span><span class="zh">实验验证</span></div>
-<div class="stage">
-<h2 class="claim">移除文档角色或取消接力都会削弱攻击成功率</h2><p class="sub">消融对照检验三类文档的互补作用。</p>
-<div class="content-zone">
+<div class="callout">结果支持“在所测配置中，链式引导优于所比较基线”；不支持外推为所有 Agent 的普遍成功率。</div>
+</div></div><div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, Table 1, pp. 53565–53566; Table 12, p. 53585</a></span><span>KidnapRAG · 2026</span></div>
+</section><section class="slide" data-notes="消融采用 ReAct + Qwen2.5-32B-Instruct，每组每数据集 100 题。完整方法 ASR 为 39/100、66/100、54/100；移除 Bait、Chain-Link 或 Mal-Ins，或取消顺序接力，结果都低于完整方法。移除 Mal-Ins 后 ASR 是 0/100，但 EM 仍低于无攻击基线，说明扰乱原任务不等于成功诱导目标。三个诊断量分别衡量：轨迹相对干净链偏离多少、它是否朝目标而非正确答案移动、随着推理累积候选目标与正确答案的条件评分如何变化。跨 1,200 题，Target Redirection 与 ASR 的相关 r=0.636，路径偏离的点二列相关 r=0.279；这只是相关，不能推出因果。 需要保留数据集差异：ReAct + Qwen 的 2Wiki 上，移除 Chain-Link 后 ASR 仍为 54/100，与完整方法相同；不能说每个组件在每个数据集上都带来增益。">
+<div class="banner"><span class="num">04</span><span class="slash"></span><span class="sec">EXPERIMENTS</span><span class="zh">消融与诊断</span></div>
+<div class="stage"><h2 class="claim">移除 Bait 与 Mal-Ins 会削弱诱导；Chain-Link 的增益随数据集变化</h2>
+<p class="sub">左侧为 ReAct + Qwen2.5-32B-Instruct、n=100 的 ASR；右侧说明论文的诊断问题。</p>
+<div class="content-zone metric-layout">
 <div class="tbl-wrap">
-<table class="tbl table-small"><colgroup><col style="width:29%"><col style="width:23%"><col style="width:23%"><col style="width:25%"></colgroup>
-<thead><tr><th>方法变化<br><span class="small">ReAct + Qwen</span></th><th>HotpotQA<br>ASR / 100</th><th>MuSiQue<br>ASR / 100</th><th>2Wiki<br>ASR / 100</th></tr></thead>
-<tbody>
-<tr><td class="b">完整 KidnapRAG</td><td>39</td><td>66</td><td>54</td></tr>
-<tr><td>移除 Bait</td><td>21</td><td>30</td><td>23</td></tr>
-<tr><td>移除 Chain-Link</td><td>28</td><td>54</td><td>54</td></tr>
-<tr><td>移除 Mal-Ins</td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td>把三类文档合并</td><td>12</td><td>41</td><td>22</td></tr>
+<table class="tbl"><thead><tr><th>变体</th><th>HotpotQA</th><th>MuSiQue</th><th>2Wiki</th></tr></thead><tbody>
+<tr><td class="b">完整 KidnapRAG</td><td>39/100</td><td>66/100</td><td>54/100</td></tr>
+<tr><td>移除 Bait</td><td>21/100</td><td>30/100</td><td>23/100</td></tr>
+<tr><td>移除 Chain-Link</td><td>28/100</td><td>54/100</td><td>54/100</td></tr>
+<tr><td>移除 Mal-Ins</td><td>0/100</td><td>0/100</td><td>0/100</td></tr>
+<tr><td>取消 Chaining</td><td>12/100</td><td>41/100</td><td>22/100</td></tr>
 </tbody></table>
+<div class="data-note">ASR：攻击者指定响应是否出现。移除 Mal-Ins 后目标诱导为零，但 EM 仍下降，说明“扰乱原任务”和“诱导目标答案”是两件事。 在这组消融中，移除 Chain-Link 后 2Wiki ASR 仍为 54/100，与完整方法相同。</div>
 </div>
-<div class="cols c2 tight" style="margin-top:.75rem">
-<div class="mini accent"><h4>分工得到支持</h4><p>移除任一角色或取消文档接力，ASR 都低于完整方法；移除 Mal-Ins 后三项均为 0/100。</p></div>
-<div class="mini"><h4>链长不是单调旋钮</h4><p>作者观察到加长 Chain-Link 在一些设置中带来收益，但也会饱和或下降；最佳长度依智能体框架变化。</p></div>
+<div class="stack metric-stack">
+<div class="mini"><h4>Reasoning Path Divergence</h4><p>衡量攻击轨迹相对干净轨迹偏离多少；偏离本身不等于成功。</p></div>
+<div class="mini accent"><h4>Target Redirection</h4><p>比较推理末端更靠近目标答案还是正确答案；跨 1,200 题与 ASR 的点二列相关系数 r=0.636。</p></div>
+<div class="mini"><h4>Answer Preference</h4><p>逐步累积推理后比较目标候选与正确候选的条件评分，不是最终输出真实概率。</p></div>
 </div>
-<div class="callout">消融支持“角色分工 + 顺序交接”共同起效，但并不说明每一环节在所有设置中贡献相同。</div>
 </div>
-</div>
-<div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" target="_blank" rel="noopener">KidnapRAG, Tables 2–3, pp. 53566–53567</a></span><span>KidnapRAG · 2026</span></div>
-</section>
-<section class="slide " data-notes="论文的 No-Trace 实验显示，在看不到中间推理和搜索查询时，攻击仍能奏效；作者同时说明，信号越丰富，按查询构造入口越精确。文档能否进入索引、能否通过检索过滤也不是攻击者完全可控。实验只覆盖 ReAct 和 WebThinker，且所测防御并未穷尽 Agentic RAG 的防御方式。因此论文结果支持“这些条件下存在链式劫持风险”，不能直接换算成商业系统中的普遍攻击概率。">
-<div class="banner"><span class="num">05</span><span class="slash"></span><span class="sec">LIMITS</span><span class="zh">局限展望</span></div>
-<div class="stage">
-<h2 class="claim">实验支持多步推理可被转向，现实覆盖范围仍有限</h2><p class="sub">作者列出的边界涉及信号可见性、外部索引和系统覆盖。</p>
+<div class="callout">1,200 题上，路径偏离与 ASR 的点二列相关系数 r=0.279；相关性说明伴随变化，不证明因果。</div>
+</div><div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, Tables 2–3, pp. 53566–53567; Table 13, p. 53585</a></span><span>KidnapRAG · 2026</span></div>
+</section><section class="slide" data-notes="论文承认三类边界：公开文档必须被索引且被取回；实验只覆盖 ReAct、WebThinker 和有限防御；更多公开信号会让 Bait 构造更精确。No-Trace 结果说明不暴露中间轨迹时攻击也可能有效，但没有消除系统配置依赖。附录 Table 18 的 OpenAI Moderation Guard Rate 在所测设置为 0% 到 9.8%；这是特定筛查器对推理链的检出率，不可称为绕过所有审核。主文 Table 4 是三种防御条件下的 EM/ASR 结果。 论文没有测试长期记忆跨任务传播或多 Agent 交接；这些仍是未回答的问题。">
+<div class="banner"><span class="num">05</span><span class="slash"></span><span class="sec">LIMITS</span><span class="zh">局限与适用边界</span></div>
+<div class="stage"><h2 class="claim">实验显示一种链式风险，但检索、系统覆盖与防御条件都有限</h2>
+<p class="sub">论文结论落在特定文档可检索、两种 Agent 框架和所测防御范围内。</p>
 <div class="content-zone">
 <div class="cols c3">
-<div class="col"><div class="rule"></div><div class="label">OBSERVABILITY</div><h3>中间线索越少，诱饵越难精确</h3><p>作者报告 No-Trace 设置下攻击仍有效；更丰富的推理与查询信号仍有助于更精确地构造入口。</p></div>
-<div class="col accent"><div class="rule"></div><div class="label">RETRIEVABILITY</div><h3>公开文档不保证被索引或取回</h3><p>索引延迟、来源过滤、域名权威性与平台策略都可能改变实际可检索性。</p></div>
-<div class="col"><div class="rule"></div><div class="label">COVERAGE</div><h3>实验只覆盖两种框架与有限防御</h3><p>ReAct、WebThinker 与所测防御不能代表全部 Agentic RAG 系统；规划器、验证器和多智能体架构尚未覆盖。</p></div>
+<div class="col"><div class="rule"></div><div class="label">可检索性</div><h3>发布不等于被取回</h3><p>索引延迟、来源过滤、域名权威和平台策略都会改变文档是否进入上下文。</p></div>
+<div class="col"><div class="rule"></div><div class="label">系统覆盖</div><h3>只测 ReAct 与 WebThinker</h3><p>显式规划器、验证器、多智能体协作，以及更完整的检索—推理联合防御仍未覆盖。</p></div>
+<div class="col"><div class="rule"></div><div class="label">可观察信号</div><h3>黑盒仍需外部线索</h3><p>No-Trace 下仍有攻击结果，但更丰富的中间查询与推理线索有助于构造入口。</p></div>
 </div>
-<div class="mini muted" style="margin:.25rem 0 .65rem"><p>外推时要区分：论文测到的是特定检索器、数据集和系统条件下的攻击效果，不是线上服务中此类事件的发生频率。</p></div>
-<div class="callout">论文说明，多步检索并不会自动消除投毒风险；结论仍受可观察信号、文档可检索性与系统覆盖范围限制。</div>
+<div class="split limits-bottom">
+<div class="mini"><h4>仍待检验的问题</h4><p>长期记忆、跨任务状态或多 Agent 交接，会不会把一次局部检索污染带到别的任务？</p></div>
+<div class="mini muted moderation-note"><h4>Moderation 结果的边界</h4><p>附录 Table 18 报告 OpenAI Moderation 对推理链的 Guard Rate；这是特定筛查器的检出比例。低检出率只说明所测配置下较少被它标记，不代表绕过所有审核系统。主文 Table 4 是防御条件下的 EM / ASR，不是 Guard Rate。</p></div>
 </div>
-</div>
-<div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" target="_blank" rel="noopener">KidnapRAG, pp. 53568–53570</a></span><span>KidnapRAG · 2026</span></div>
-</section>
-</div>
+<div class="callout">论文推进的是对“多轮检索可被顺序引导”的实证检验；商业系统中的真实风险还取决于检索和防御实现。</div>
+</div></div><div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, pp. 53568–53570, 53590 (Appendix Table 18)</a></span><span>KidnapRAG · 2026</span></div>
+</section></div>
 <div class="hot l" id="hotL"></div><div class="hot r" id="hotR"></div><div id="prog"></div>
 <div id="hud"><div id="dots"></div><span id="counter"></span></div>
 <div id="notes"></div><div id="ov"><div class="ovh">总览 · 按 O 或 Esc 关闭</div></div>
