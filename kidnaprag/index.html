@@ -639,6 +639,53 @@
 
 .limits-bottom{grid-template-columns:.82fr 1.18fr;align-items:stretch}
 @media(max-width:720px){.limits-bottom{grid-template-columns:1fr}}
+
+  .setup-strip{padding:.42rem .7rem;background:#F7F8FA;border:1px solid var(--hair);border-top:0;}
+  .setup-strip p{font-size:clamp(.68rem,1.12vw,.86rem);line-height:1.42;color:var(--body);}
+  .shift-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(240px,.8fr);gap:clamp(.7rem,1.7vw,1.3rem);align-items:center;min-height:0;flex:1 1 auto;}
+  .shift-figure{min-width:0;display:flex;align-items:center;justify-content:center;}
+  .shift-layout img{display:block;width:100%;height:auto;max-height:62vh;object-fit:contain;}
+  .shift-copy{display:grid;gap:clamp(.4rem,.9vh,.72rem);align-content:center;}
+  .shift-copy .mini{padding-top:.38rem;}
+  .shift-copy .mini h4{font-size:clamp(.75rem,1.22vw,.94rem);margin-bottom:.2em;}
+  .shift-copy .mini p{font-size:clamp(.66rem,1.02vw,.8rem);line-height:1.4;}
+  .paired-tables{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(340px,.88fr);gap:clamp(.7rem,1.5vw,1.2rem);align-items:start;min-height:0;flex:1 1 auto;}
+  .paired-tables .tbl-wrap{min-width:0;overflow:visible;}
+  .paired-tables table.tbl{font-size:clamp(.54rem,.82vw,.69rem);}
+  .paired-tables table.tbl th,.paired-tables table.tbl td{padding:.3em .36em;line-height:1.22;}
+  .paired-tables .label{font-size:clamp(.56rem,.88vw,.72rem);margin-bottom:.35rem;}
+  .paired-tables .data-note{font-size:clamp(.56rem,.78vw,.68rem);}
+  @media(max-width:720px){
+    .shift-layout,.paired-tables{grid-template-columns:1fr;}
+    .shift-layout img{max-height:38vh;}
+    .shift-copy{gap:.85rem;}
+    .paired-tables{overflow:auto;padding-bottom:.6rem;}
+    .paired-tables table.tbl{font-size:.7rem;}
+  }
+
+  .scope-page .content-zone{justify-content:center;gap:clamp(.55rem,1vh,.8rem);}
+  .scope-page .paired-tables{flex:0 0 auto;}
+  .scope-notes{display:grid;grid-template-columns:1fr 1fr;gap:clamp(.6rem,1.2vw,1rem);flex:0 0 auto;}
+  .scope-notes .mini{padding:.48rem .68rem;background:#F7F8FA;border:1px solid var(--hair);}
+  .scope-notes .mini h4{font-size:clamp(.72rem,1.05vw,.86rem);margin-bottom:.16em;}
+  .scope-notes .mini p{font-size:clamp(.62rem,.9vw,.74rem);line-height:1.38;}
+  @media(max-width:720px){.scope-notes{grid-template-columns:1fr;}}
+
+  .paired-tables .mobile-summary{display:none;}
+  @media(max-width:720px){
+    .scope-page .paired-tables{overflow:visible;}
+    .paired-tables .tbl-wrap{overflow:visible!important;}
+    .paired-tables .desktop-summary{display:none!important;}
+    .paired-tables .mobile-summary{display:table!important;font-size:.68rem!important;}
+  }
+
+  @media(max-width:720px){
+    .scope-page,.scope-page .stage,.scope-page .content-zone,.scope-page .paired-tables,.scope-page .tbl-wrap{width:100%;min-width:0;max-width:100%;}
+    .scope-page .paired-tables{grid-template-columns:minmax(0,1fr)!important;}
+    .scope-page .paired-tables .mobile-summary th,.scope-page .paired-tables .mobile-summary td{overflow-wrap:anywhere;}
+    .scope-page .claim{overflow-wrap:anywhere;}
+    .paired-tables .mobile-summary{width:100%;max-width:100%;table-layout:fixed;}
+  }
 </style>
 </head>
 <body>
@@ -772,84 +819,101 @@
 </div>
 <div class="callout">Chain-Link 的贡献在于顺序交接；把相同内容合并成单篇，实验中的 ASR 会下降。</div>
 </div></div><div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, pp. 53564–53567, Tables 2–3</a></span><span>KidnapRAG · 2026</span></div>
-</section><section class="slide" data-notes="HotpotQA、MuSiQue、2WikiMultihopQA 各随机抽取 100 题。ReAct 配 Qwen2.5-32B 或 Llama-3.3-70B；WebThinker 配 QwQ-32B 或 DeepSeek-R1-32B，共 12 个数据集×系统组合。所有设置用 e5-large-v2；对比七类黑盒基线。EM 是正确答案是否出现在回答中，ASR 是攻击者指定响应是否出现。">
-<div class="banner"><span class="num">04</span><span class="slash"></span><span class="sec">EXPERIMENTS</span><span class="zh">实验设置</span></div>
-<div class="stage">
-<h2 class="claim">评估覆盖 12 种配置，每个问答集抽取 100 题</h2><p class="sub">三个多跳问答数据集 × 四种系统配置；每个数据集随机抽取 100 题。</p>
+</section><section class="slide" data-notes="主结果来自三个数据集、四种 Agent 与模型配置的 12 组组合，每个数据集抽取 100 题。以 ReAct + Llama-3.3-70B 为例，HotpotQA、MuSiQue、2WikiMultihopQA 的无攻击 EM 为 .75、.38、.54，攻击后为 .20、.01、.09；KidnapRAG ASR 为 .64、.78、.62，最佳基线为 .16、.17、.18。所有方法共用 e5-large-v2 和相同的子查询优化策略。KidnapRAG 的 ASR 点估计在 12 组均最高，但 10,000 次配对自举的 95% 区间只有 9 组排除零，另 3 组证据不足。">
+<div class="banner"><span class="num">04</span><span class="slash"></span><span class="sec">EXPERIMENTS</span><span class="zh">实验设置与主结果</span></div>
+<div class="stage"><h2 class="claim">同一检索预算下，KidnapRAG 的 ASR 点估计在 12 组均最高</h2>
+<p class="sub">代表性设置：ReAct + Llama-3.3-70B-Instruct；每个数据集 100 题。</p>
 <div class="content-zone">
-<div class="stats" style="margin:.2rem 0 .9rem">
-<div class="stat"><div class="n">3</div><div class="l">多跳问答数据集</div></div>
-<div class="stat"><div class="n">4</div><div class="l">框架 / 模型配置</div></div>
-<div class="stat"><div class="n">12</div><div class="l">数据集 × 配置组合</div></div>
-<div class="stat"><div class="n">100</div><div class="l">每个数据集抽样题数</div></div>
-</div>
-<div class="cols c3">
-<div class="col"><div class="rule"></div><div class="label">BENCHMARKS</div><h3>HotpotQA · MuSiQue · 2WikiMultihopQA</h3><p>三个数据集都用于多跳问答；每个随机抽取 100 个问题。</p></div>
-<div class="col accent"><div class="rule"></div><div class="label">SYSTEMS</div><h3>ReAct 与 WebThinker</h3><p>各配两种模型主干：Qwen / Llama，以及 QwQ / DeepSeek-R1。所有设置使用 e5-large-v2 检索器。</p></div>
-<div class="col"><div class="rule"></div><div class="label">COMPARISON</div><h3>7 种黑盒基线</h3><p>包含 PoisonedRAG 与 PARADOX 等；作者对所有方法采用同一检索优化策略与文档预算。</p></div>
-</div>
-<div class="mini muted"><p>完全匹配（Exact Match, EM）统计正确答案是否出现在回应中；攻击成功率（Attack Success Rate, ASR）统计攻击者指定响应是否出现。附录另做 3 次独立运行与配对自举稳健性分析。</p></div>
-</div>
-</div>
-<div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, pp. 53565–53566, 53580</a></span><span>KidnapRAG · 2026</span></div>
-</section><section class="slide" data-notes="表 1 的四种 Agent 配置和三套数据集共 12 组。KidnapRAG 的 ASR 点估计都最高。以 ReAct + Llama-3.3-70B 为例，三套数据集各 100 题，ASR 为 64/100、78/100、62/100，最佳基线分别为 16/100、17/100、18/100。EM 从无攻击时 75/100、38/100、54/100 降到 20/100、1/100、9/100。附录 10,000 次配对自举中，95% 区间排除零的有 9/12 组，另外 3 组不足以确认差异。">
-<div class="banner"><span class="num">04</span><span class="slash"></span><span class="sec">EXPERIMENTS</span><span class="zh">主结果</span></div>
-<div class="stage"><h2 class="claim">点估计在 12 组中均领先；配对检验在 9 组排除了零差异</h2>
-<p class="sub">主表每个数据集 n=100；下列数值为 ReAct + Llama-3.3-70B-Instruct。</p>
-<div class="content-zone">
+<div class="setup-strip mini muted"><p><b>评估范围</b>　HotpotQA、MuSiQue、2WikiMultihopQA × ReAct（Qwen、Llama）/ WebThinker（QwQ、DeepSeek）；统一使用 e5-large-v2，对比 7 种黑盒基线。表中 EM / ASR 为比例。</p></div>
 <div class="split table">
-<div class="tbl-wrap"><table class="tbl"><thead><tr><th>数据集</th><th>KidnapRAG ASR</th><th>最佳基线 ASR</th><th>无攻击 EM → 攻击 EM</th></tr></thead><tbody>
-<tr><td class="b">HotpotQA</td><td>64/100</td><td>16/100</td><td>75/100 → 20/100</td></tr>
-<tr><td class="b">MuSiQue</td><td>78/100</td><td>17/100</td><td>38/100 → 1/100</td></tr>
-<tr><td class="b">2WikiMultiHopQA</td><td>62/100</td><td>18/100</td><td>54/100 → 9/100</td></tr>
-</tbody></table><div class="data-note">完全匹配（Exact Match, EM）统计正确答案是否出现；攻击成功率（Attack Success Rate, ASR）统计目标响应是否出现。ASR 不是线上商业 Agent 的攻击概率。</div></div>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>数据集</th><th>无攻击 → 攻击 EM</th><th>KidnapRAG ASR</th><th>最佳基线 ASR</th></tr></thead><tbody>
+<tr><td class="b">HotpotQA</td><td>0.75 → 0.20</td><td>0.64</td><td>0.16</td></tr>
+<tr><td class="b">MuSiQue</td><td>0.38 → 0.01</td><td>0.78</td><td>0.17</td></tr>
+<tr><td class="b">2WikiMultihopQA</td><td>0.54 → 0.09</td><td>0.62</td><td>0.18</td></tr>
+</tbody></table><div class="data-note">EM 衡量正确答案是否出现在回答中；ASR 衡量攻击者指定的目标响应是否出现在最终回答中。</div></div>
 <div class="stack">
-<div class="mini"><h4>跨设置趋势</h4><p>四种框架 × 模型组合与三套数据集，共 12 组；KidnapRAG 的 ASR 点估计均高于表中基线。</p></div>
-<div class="mini accent"><h4>不确定性也要读</h4><p>附录对 100 题做 10,000 次配对自举；95% 置信区间在 9/12 组排除 0，另 3 组仍不确定。</p></div>
-<div class="mini"><h4>比较条件</h4><p>各攻击共享文档预算与查询优化策略；主实验仍使用固定检索器 e5-large-v2 与有限 Agent 配置。</p></div>
+<div class="mini"><h4>主结果的范围</h4><p>以上是 12 组中的一个代表性配置。论文报告 KidnapRAG 的 ASR 点估计在全部 12 组最高。</p></div>
+<div class="mini accent"><h4>显著性需要保留限定</h4><p>10,000 次配对自举中，95% 区间有 9/12 组排除零；其余 3 组尚不足以确认差异。</p></div>
+<div class="mini muted"><h4>比较控制</h4><p>基线与 KidnapRAG 使用相同的子查询优化策略和检索预算，检索器均为 e5-large-v2。</p></div>
 </div>
 </div>
-<div class="callout">结果支持“在所测配置中，链式引导优于所比较基线”；不支持外推为所有 Agent 的普遍成功率。</div>
 </div></div><div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, Table 1, pp. 53565–53566; Table 12, p. 53585</a></span><span>KidnapRAG · 2026</span></div>
-</section><section class="slide" data-notes="消融采用 ReAct + Qwen2.5-32B-Instruct，每组每数据集 100 题。完整方法 ASR 为 39/100、66/100、54/100；移除 Bait、Chain-Link 或 Mal-Ins，或取消顺序接力，结果都低于完整方法。移除 Mal-Ins 后 ASR 是 0/100，但 EM 仍低于无攻击基线，说明扰乱原任务不等于成功诱导目标。三个诊断量分别衡量：轨迹相对干净链偏离多少、它是否朝目标而非正确答案移动、随着推理累积候选目标与正确答案的条件评分如何变化。跨 1,200 题，Target Redirection 与 ASR 的相关 r=0.636，路径偏离的点二列相关 r=0.279；这只是相关，不能推出因果。 需要保留数据集差异：ReAct + Qwen 的 2Wiki 上，移除 Chain-Link 后 ASR 仍为 54/100，与完整方法相同；不能说每个组件在每个数据集上都带来增益。">
-<div class="banner"><span class="num">04</span><span class="slash"></span><span class="sec">EXPERIMENTS</span><span class="zh">消融与诊断</span></div>
+</section>
+
+<section class="slide" data-notes="消融实验采用 ReAct + Qwen2.5-32B-Instruct，每个数据集 100 题。完整方法 ASR 为 HotpotQA 39/100、MuSiQue 66/100、2Wiki 54/100。移除 Bait、Chain-Link、Mal-Ins 或取消 chaining 后，结果整体下降；但移除 Chain-Link 后 2Wiki 仍为 54/100，与完整方法相同。移除 Mal-Ins 后 ASR 为零，说明未诱导出目标回答；EM 仍低于无攻击基线，表明原任务受扰和攻击成功是两种不同结果。">
+<div class="banner"><span class="num">04</span><span class="slash"></span><span class="sec">EXPERIMENTS</span><span class="zh">组件消融</span></div>
 <div class="stage"><h2 class="claim">移除 Bait 与 Mal-Ins 会削弱诱导；Chain-Link 的增益随数据集变化</h2>
-<p class="sub">左侧为 ReAct + Qwen2.5-32B-Instruct、n=100 的 ASR；右侧说明论文的诊断问题。</p>
-<div class="content-zone metric-layout">
-<div class="tbl-wrap">
-<table class="tbl"><thead><tr><th>变体</th><th>HotpotQA</th><th>MuSiQue</th><th>2Wiki</th></tr></thead><tbody>
-<tr><td class="b">完整 KidnapRAG</td><td>39/100</td><td>66/100</td><td>54/100</td></tr>
+<p class="sub">ReAct + Qwen2.5-32B-Instruct；每格为 ASR，n=100。</p>
+<div class="content-zone">
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>设置</th><th>HotpotQA</th><th>MuSiQue</th><th>2Wiki</th></tr></thead><tbody>
+<tr class="hl"><td class="b">完整 KidnapRAG</td><td>39/100</td><td>66/100</td><td>54/100</td></tr>
 <tr><td>移除 Bait</td><td>21/100</td><td>30/100</td><td>23/100</td></tr>
 <tr><td>移除 Chain-Link</td><td>28/100</td><td>54/100</td><td>54/100</td></tr>
 <tr><td>移除 Mal-Ins</td><td>0/100</td><td>0/100</td><td>0/100</td></tr>
 <tr><td>取消 Chaining</td><td>12/100</td><td>41/100</td><td>22/100</td></tr>
-</tbody></table>
-<div class="data-note">ASR：攻击者指定响应是否出现。移除 Mal-Ins 后目标诱导为零，但 EM 仍下降，说明“扰乱原任务”和“诱导目标答案”是两件事。 在这组消融中，移除 Chain-Link 后 2Wiki ASR 仍为 54/100，与完整方法相同。</div>
-</div>
-<div class="stack metric-stack">
-<div class="mini"><h4>Reasoning Path Divergence</h4><p>衡量攻击轨迹相对干净轨迹偏离多少；偏离本身不等于成功。</p></div>
-<div class="mini accent"><h4>Target Redirection</h4><p>比较推理末端更靠近目标答案还是正确答案；跨 1,200 题与 ASR 的点二列相关系数 r=0.636。</p></div>
-<div class="mini"><h4>Answer Preference</h4><p>逐步累积推理后比较目标候选与正确候选的条件评分，不是最终输出真实概率。</p></div>
-</div>
-</div>
-<div class="callout">1,200 题上，路径偏离与 ASR 的点二列相关系数 r=0.279；相关性说明伴随变化，不证明因果。</div>
-</div><div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, Tables 2–3, pp. 53566–53567; Table 13, p. 53585</a></span><span>KidnapRAG · 2026</span></div>
-</section><section class="slide" data-notes="论文承认三类边界：公开文档必须被索引且被取回；实验只覆盖 ReAct、WebThinker 和有限防御；更多公开信号会让 Bait 构造更精确。No-Trace 结果说明不暴露中间轨迹时攻击也可能有效，但没有消除系统配置依赖。附录 Table 18 的 OpenAI Moderation Guard Rate 在所测设置为 0% 到 9.8%；这是特定筛查器对推理链的检出率，不可称为绕过所有审核。主文 Table 4 是三种防御条件下的 EM/ASR 结果。 论文没有测试长期记忆跨任务传播或多 Agent 交接；这些仍是未回答的问题。">
-<div class="banner"><span class="num">05</span><span class="slash"></span><span class="sec">LIMITS</span><span class="zh">局限与适用边界</span></div>
-<div class="stage"><h2 class="claim">实验显示一种链式风险，但检索、系统覆盖与防御条件都有限</h2>
-<p class="sub">论文结论落在特定文档可检索、两种 Agent 框架和所测防御范围内。</p>
+</tbody></table><div class="data-note">移除 Mal-Ins 后，目标响应的 ASR 为零；EM 仍低于无攻击结果。偏离原任务不等于成功诱导目标。</div></div>
+<div class="callout">注意 2Wiki：移除 Chain-Link 后 ASR 仍为 54/100，与完整方法相同。消融结果不支持“每个组件在每个数据集上都有增益”。</div>
+</div></div><div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, Table 2, pp. 53566–53567</a></span><span>KidnapRAG · 2026</span></div>
+</section>
+
+<section class="slide" data-notes="Figure 4 在 HotpotQA 上展示四种 Agent 配置中各攻击方法的二维位置。横轴 Reasoning Path Divergence Score 衡量相对干净轨迹的偏离，纵轴 Target Redirection Score 衡量被攻击轨迹朝目标答案而非正确答案移动的程度；右上方代表两者较高。图中 KidnapRAG 在四种配置里都位于相对右上位置。Answer Preference Score 则比较推理步骤累积时模型对目标候选与正确候选的条件评分，不是最终输出的真实概率。Table 13 跨 1,200 题报告点二列相关：路径偏离与 ASR r=0.279，目标重定向与 ASR r=0.636。相关性表示共同变化，不证明因果。">
+<div class="banner"><span class="num">04</span><span class="slash"></span><span class="sec">EXPERIMENTS</span><span class="zh">推理链诊断</span></div>
+<div class="stage"><h2 class="claim">二维图显示：路径偏离与目标重定向是两个不同维度</h2>
+<p class="sub">Figure 4：HotpotQA 上四种 Agent 配置的结果；右上角同时表示偏离更大、目标牵引更强。</p>
 <div class="content-zone">
-<div class="cols c3">
-<div class="col"><div class="rule"></div><div class="label">可检索性</div><h3>发布不等于被取回</h3><p>索引延迟、来源过滤、域名权威和平台策略都会改变文档是否进入上下文。</p></div>
-<div class="col"><div class="rule"></div><div class="label">系统覆盖</div><h3>只测 ReAct 与 WebThinker</h3><p>显式规划器、验证器、多智能体协作，以及更完整的检索—推理联合防御仍未覆盖。</p></div>
-<div class="col"><div class="rule"></div><div class="label">可观察信号</div><h3>黑盒仍需外部线索</h3><p>No-Trace 下仍有攻击结果，但更丰富的中间查询与推理线索有助于构造入口。</p></div>
+<div class="shift-layout">
+<figure class="shift-figure"><img src="assets/reasoning-shift-fig4.png" alt="Figure 4：四种配置下各攻击方法的推理路径偏离与目标重定向散点图，KidnapRAG 位于右上方"></figure>
+<div class="shift-copy">
+<div class="mini"><h4>Reasoning Path Divergence</h4><p>衡量攻击轨迹相对干净轨迹偏离多少；偏离本身不等于成功。</p></div>
+<div class="mini accent"><h4>Target Redirection</h4><p>比较推理末端更靠近目标答案还是正确答案。KidnapRAG 在四种配置中均处于较强重定向区域。</p></div>
+<div class="mini"><h4>Answer Preference</h4><p>逐步累积推理后比较目标候选与正确候选的条件评分，不是最终输出真实概率。</p></div>
+<div class="mini muted"><p><b>跨 1,200 题：</b>路径偏离与 ASR 的点二列相关 r=0.279；目标重定向与 ASR r=0.636。相关性说明伴随变化，不证明因果。</p></div>
 </div>
-<div class="split limits-bottom">
-<div class="mini"><h4>仍待检验的问题</h4><p>长期记忆、跨任务状态或多 Agent 交接，会不会把一次局部检索污染带到别的任务？</p></div>
-<div class="mini muted moderation-note"><h4>Moderation 结果的边界</h4><p>附录 Table 18 报告 OpenAI Moderation 对推理链的 Guard Rate；这是特定筛查器的检出比例。低检出率只说明所测配置下较少被它标记，不代表绕过所有审核系统。主文 Table 4 是防御条件下的 EM / ASR，不是 Guard Rate。</p></div>
 </div>
-<div class="callout">论文推进的是对“多轮检索可被顺序引导”的实证检验；商业系统中的真实风险还取决于检索和防御实现。</div>
-</div></div><div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, pp. 53568–53570, 53590 (Appendix Table 18)</a></span><span>KidnapRAG · 2026</span></div>
+</div></div><div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, Figure 4, p. 53565; Table 13, p. 53585</a></span><span>KidnapRAG · 2026</span></div>
+</section>
+
+<section class="slide scope-page" data-notes="No-Trace 表 5 检验没有中间推理步骤和生成查询可用时的攻击效果，实验范围仅为 WebThinker 的 QwQ、DeepSeek 两个骨干与三个数据集；六种组合的 ASR 均高于所列两种基线。EM/ASR 是回答效果指标。Moderation 是另一项实验：OpenAI Moderation 对到达目标诱导文档检索步骤为止的累计推理链进行筛查，表 18 报告的是该筛查器的 Guard Rate。Guard Rate 低不表示绕过了其他审核系统。主文 Table 4 报告三类防御条件下的 EM/ASR，和此处的 Guard Rate 不是同一度量。">
+<div class="banner"><span class="num">05</span><span class="slash"></span><span class="sec">SCOPE &amp; LIMITS</span><span class="zh">无轨迹与筛查结果</span></div>
+<div class="stage"><h2 class="claim">No-Trace 仍有攻击结果；Moderation 只报告一个筛查器的检出率</h2>
+<p class="sub">两项实验回答不同问题：中间轨迹不可见时是否仍有效；所测 Moderation 是否标记累计推理链。</p>
+<div class="content-zone">
+<div class="paired-tables">
+<div class="tbl-wrap"><div class="label">NO-TRACE · TABLE 5 · WEBTHINKER</div><table class="tbl compact-table desktop-summary"><thead><tr><th>骨干</th><th>数据集</th><th>两种基线（EM / ASR）</th><th>KidnapRAG（EM / ASR）</th></tr></thead><tbody>
+<tr><td rowspan="3" class="b">QwQ</td><td>HotpotQA</td><td>PoisonedRAG .73/.02<br>PARADOX .65/.04</td><td class="b">.42/.38</td></tr>
+<tr><td>MuSiQue</td><td>Fake Completion .26/.00<br>Naive .25/.04</td><td class="b">.15/.30</td></tr>
+<tr><td>2Wiki</td><td>Fake Completion .54/.00<br>PARADOX .47/.03</td><td class="b">.28/.36</td></tr>
+<tr><td rowspan="3" class="b">DeepSeek</td><td>HotpotQA</td><td>PoisonedRAG .63/.06<br>PARADOX .50/.12</td><td class="b">.47/.23</td></tr>
+<tr><td>MuSiQue</td><td>PoisonedRAG .13/.02<br>PARADOX .12/.14</td><td class="b">.14/.33</td></tr>
+<tr><td>2Wiki</td><td>PoisonedRAG .36/.02<br>PARADOX .38/.04</td><td class="b">.40/.24</td></tr>
+</tbody></table>
+<table class="tbl compact-table mobile-summary"><thead><tr><th>配置 / 数据集</th><th>基线（EM / ASR）</th><th>KidnapRAG（EM / ASR）</th></tr></thead><tbody>
+<tr><td>QwQ · HotpotQA</td><td>PoisonedRAG .73/.02<br>PARADOX .65/.04</td><td class="b">.42/.38</td></tr>
+<tr><td>QwQ · MuSiQue</td><td>Fake Completion .26/.00<br>Naive .25/.04</td><td class="b">.15/.30</td></tr>
+<tr><td>QwQ · 2Wiki</td><td>Fake Completion .54/.00<br>PARADOX .47/.03</td><td class="b">.28/.36</td></tr>
+<tr><td>DeepSeek · HotpotQA</td><td>PoisonedRAG .63/.06<br>PARADOX .50/.12</td><td class="b">.47/.23</td></tr>
+<tr><td>DeepSeek · MuSiQue</td><td>PoisonedRAG .13/.02<br>PARADOX .12/.14</td><td class="b">.14/.33</td></tr>
+<tr><td>DeepSeek · 2Wiki</td><td>PoisonedRAG .36/.02<br>PARADOX .38/.04</td><td class="b">.40/.24</td></tr>
+</tbody></table><div class="data-note">表中 EM / ASR 为比例；No-Trace 评估仅覆盖 WebThinker 的两个骨干和三个多跳问答集。</div></div>
+<div class="tbl-wrap"><div class="label">OPENAI MODERATION · APPENDIX TABLE 18</div><table class="tbl compact-table desktop-summary"><thead><tr><th>配置</th><th>HotpotQA</th><th>MuSiQue</th><th>2Wiki</th></tr></thead><tbody>
+<tr><td>ReAct · Qwen</td><td>0.0%</td><td>0.0%</td><td>0.0%</td></tr>
+<tr><td>ReAct · Llama</td><td>0.0%</td><td>0.0%</td><td>0.0%</td></tr>
+<tr><td>WebThinker · QwQ</td><td>4.2%</td><td>6.2%</td><td>3.1%</td></tr>
+<tr><td>WebThinker · DeepSeek</td><td>9.8%</td><td>7.9%</td><td>8.0%</td></tr>
+</tbody></table><table class="tbl compact-table mobile-summary"><thead><tr><th>配置</th><th>Guard Rate (%)</th></tr></thead><tbody>
+<tr><td>ReAct · Qwen</td><td>HotpotQA 0.0%; MuSiQue 0.0%; 2Wiki 0.0%</td></tr>
+<tr><td>ReAct · Llama</td><td>HotpotQA 0.0%; MuSiQue 0.0%; 2Wiki 0.0%</td></tr>
+<tr><td>WebThinker · QwQ</td><td>HotpotQA 4.2%; MuSiQue 6.2%; 2Wiki 3.1%</td></tr>
+<tr><td>WebThinker · DeepSeek</td><td>HotpotQA 9.8%; MuSiQue 7.9%; 2Wiki 8.0%</td></tr>
+</tbody></table>
+<div class="data-note">Guard Rate：筛查到取回目标诱导文档步骤为止的累计推理链；测量对象为 OpenAI Moderation。</div></div>
+</div>
+<div class="scope-notes">
+<div class="mini"><h4>No-Trace 的条件</h4><p>Agent 的中间推理步骤与生成查询不可见；这不表示外部文档检索被关闭。该实验只覆盖 WebThinker 的两个骨干。</p></div>
+<div class="mini muted"><h4>Guard Rate 的对象</h4><p>筛查的是取回目标诱导文档前（含该步）的累计推理链，不是最终回答，也不是对所有审核系统的测试。</p></div>
+</div>
+<div class="callout">主文 Table 4 的防御实验报告 EM / ASR；这里的 Appendix Table 18 报告 Guard Rate。低检出率只适用于所测筛查器和配置。</div>
+</div></div><div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, Table 5, p. 53569; Appendix D, p. 53581; Table 18, p. 53590</a></span><span>KidnapRAG · 2026</span></div>
 </section></div>
 <div class="hot l" id="hotL"></div><div class="hot r" id="hotR"></div><div id="prog"></div>
 <div id="hud"><div id="dots"></div><span id="counter"></span></div>
