@@ -701,6 +701,14 @@
     .scope-page .paired-tables .mobile-summary{display:table!important;font-size:.68rem!important;}
     .scope-page .paired-tables .data-note{min-height:0;}
   }
+
+  .research-position .content-zone{gap:clamp(.45rem,1vh,.8rem);}
+  .research-position .research-cards{flex:1 1 0;}
+  .originality{flex:0 0 auto;display:grid;grid-template-columns:minmax(230px,.82fr) minmax(0,1.55fr);gap:clamp(.7rem,1.6vw,1.2rem);align-items:center;padding:.48rem .72rem;border:1px solid var(--hair);background:#F7F8FA;}
+  .originality h4{font-size:clamp(.78rem,1.2vw,.94rem);line-height:1.34;color:var(--ink);}
+  .eval-points{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.45rem,1vw,.8rem);}
+  .eval-points p{font-size:clamp(.64rem,.92vw,.75rem);line-height:1.42;color:var(--body);}
+  @media(max-width:720px){.originality{grid-template-columns:1fr;gap:.35rem;}.eval-points{grid-template-columns:1fr;gap:.3rem;}}
 </style>
 </head>
 <body>
@@ -737,18 +745,27 @@
 </div>
 </div>
 <div class="foot"><span><a class="cite" href="https://arxiv.org/abs/2005.11401" rel="noopener" target="_blank">RAG, Lewis et al., 2020</a> · <a class="cite" href="https://arxiv.org/abs/2210.03629" rel="noopener" target="_blank">ReAct, Yao et al., 2023</a> · <a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, pp. 53561–53562</a></span><span>KidnapRAG · 2026</span></div>
-</section><section class="slide" data-notes="PoisonedRAG 与 PARADOX 代表黑盒 RAG 文档投毒，重点是单轮检索后的答案；AgentPoison、Chain-of-Trigger 等研究智能体中间状态或后门。KidnapRAG 把问题收窄为：只靠外部可检索文档，能否持续改变 Agent 下一步的搜索。不同论文的数据、检索器和攻击预算不同，ASR 不能直接横比。">
-<div class="banner"><span class="num">01</span><span class="slash"></span><span class="sec">BACKGROUND</span><span class="zh">研究路线</span></div>
-<div class="stage"><h2 class="claim">单步投毒能影响答案，部分 Agent 攻击能改中间过程；本文补上两者之间的黑盒路线</h2>
-<p class="sub">这三类工作的权限假设和控制目标不同，成功率不能脱离各自设置横比。</p>
+</section><section class="slide research-position" data-notes="已有研究分别触及外部文档中的提示注入、黑盒 RAG 投毒，以及 Agent 记忆/知识库和多步行为攻击。它们的权限和攻击目标并不相同，ASR 也不可直接横比。KidnapRAG 的切入点是：在不访问模型参数或内部检索配置的条件下，如何让一篇外部文档影响下一次查询，并把影响沿多轮检索延续。我的理解是，论文的主要增量在攻击流程与场景组织，而不是底层提示注入原理。Bait、Chain-Link、Mal-Ins 将已有的注入与检索投毒思路安排成连续阶段，攻击对象由当前回答拓展到 Agent 后续主动获取的信息。">
+<div class="banner"><span class="num">01</span><span class="slash"></span><span class="sec">BACKGROUND</span><span class="zh">已有工作与本文定位</span></div>
+<div class="stage"><h2 class="claim">已有攻击已能操纵模型与 Agent，本文将其扩展到多轮检索链</h2>
+<p class="sub">传统 RAG 投毒、间接提示注入与 Agent 多步攻击已有相关探索；本文关注外部文档如何连续改变 Agent 后续检索方向。</p>
 <div class="content-zone">
-<div class="cols c3">
-<div class="col"><div class="rule"></div><div class="label">传统 RAG · 黑盒投毒</div><h3>让一次检索带入目标文档</h3><p>PoisonedRAG、PARADOX 等研究者可发布投毒文档；主要评测单轮检索后的答案变化。</p></div>
-<div class="col"><div class="rule"></div><div class="label">Agent · 中间过程攻击</div><h3>记忆投毒与多步后门各有前提</h3><p>AgentPoison 将恶意样例写入长期记忆或知识库；Chain-of-Trigger 研究多步智能体后门。论文指出，部分中间过程攻击还依赖系统内部信息，具体权限取决于方法。</p></div>
-<div class="col accent"><div class="rule"></div><div class="label">KidnapRAG · 顺序投毒</div><h3>只靠外部文档维持多轮转向</h3><p>研究问题是：攻击者能否不访问内部组件，仍让一次检索污染持续改变后续搜索，并诱导指定响应？</p></div>
+<div class="cols c3 research-cards">
+<div class="col"><div class="rule"></div><div class="label">01 · RAG 投毒与间接提示注入</div><h3>让模型读到恶意内容，并影响当前回答</h3><p>PoisonedRAG、PARADOX 通过投毒文档影响检索与答案；间接提示注入把指令藏在外部内容中。主要关注模型读到什么，以及当前回答如何变化。</p></div>
+<div class="col"><div class="rule"></div><div class="label">02 · Agent 状态与多步行为攻击</div><h3>从单次回答扩展到 Agent 状态与行动</h3><p>AgentPoison 投毒长期记忆或 RAG 知识库；Chain-of-Trigger 研究多步 Agent 后门触发。攻击权限各异，关注状态、后续行为或执行过程。</p></div>
+<div class="col accent"><div class="rule"></div><div class="label">03 · KidnapRAG：外部文档顺序投毒</div><h3>让一次检索误导延续为多轮检索链</h3><p>不直接访问模型参数或内部检索配置，借 Bait、Chain-Link、Mal-Ins 逐步改变搜索方向并诱导目标响应。关注外部信息怎样影响 Agent 下一轮主动查询。</p></div>
 </div>
-<div class="callout">本文的差异在“连续改变下一条查询”；实验回答的是其设定下能否做到，不等于任意线上 Agent 的发生概率。</div>
-</div></div><div class="foot"><span><a class="cite" href="https://www.usenix.org/conference/usenixsecurity25/presentation/zou-poisonedrag" rel="noopener" target="_blank">PoisonedRAG, USENIX Security 2025</a> · <a class="cite" href="https://aclanthology.org/2025.findings-emnlp.1291/" rel="noopener" target="_blank">PARADOX, EMNLP 2025</a> · <a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, pp. 53562–53563</a> · <a class="cite" href="https://proceedings.neurips.cc/paper_files/paper/2024/hash/eb113910e9c3f6242541c1652e30dfd6-Abstract-Conference.html" rel="noopener" target="_blank">AgentPoison, NeurIPS 2024</a> · <a class="cite" href="https://aclanthology.org/2026.findings-emnlp.1233/" rel="noopener" target="_blank">Chain-of-Trigger, Findings of EMNLP 2026</a></span><span>KidnapRAG · 2026</span></div>
+<div class="originality">
+<h4>我的理解：创新主要在攻击组织方式，而非底层攻击原理</h4>
+<div class="eval-points">
+<p>提示注入、语义诱导和检索投毒已有相关探索，并非本文首创。</p>
+<p>三类文档把这些手段组织成有先后关系的多阶段攻击链。</p>
+<p>攻击对象从模型单次回答，扩展到 Agent 的连续信息获取过程。</p>
+</div>
+</div>
+<div class="callout">本文的主要增量：将已有提示注入与检索投毒技术，转化为对 Agent 多轮检索反馈过程的持续操纵。<small>攻击对象从模型的单次回答，扩展到了 Agent 的连续信息获取过程。</small></div>
+</div></div>
+<div class="foot"><span><a class="cite" href="https://www.usenix.org/conference/usenixsecurity25/presentation/zou-poisonedrag" rel="noopener" target="_blank">PoisonedRAG, USENIX Security 2025</a> · <a class="cite" href="https://aclanthology.org/2025.findings-emnlp.1291/" rel="noopener" target="_blank">PARADOX, EMNLP 2025</a> · <a class="cite" href="https://arxiv.org/abs/2302.12173" rel="noopener" target="_blank">Greshake et al., Indirect Prompt Injection, 2023</a> · <a class="cite" href="https://proceedings.neurips.cc/paper_files/paper/2024/hash/eb113910e9c3f6242541c1652e30dfd6-Abstract-Conference.html" rel="noopener" target="_blank">AgentPoison, NeurIPS 2024</a> · <a class="cite" href="https://aclanthology.org/2026.findings-emnlp.1233/" rel="noopener" target="_blank">Chain-of-Trigger, Findings of EMNLP 2026</a> · <a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, pp. 53562–53563</a></span><span>KidnapRAG · 2026</span></div>
 </section><section class="slide" data-notes="威胁模型中，攻击者能观察公开界面露出的中间推理、查询、取回内容和来源，并发布可能被索引的外部文档；不能访问模型、系统提示、检索器参数、策略或私有状态，也不能保证文档被取回。单次误导后，Agent 可能继续查证并回到原问题，所以核心难点是连续影响后续检索。">
 <div class="banner"><span class="num">02</span><span class="slash"></span><span class="sec">CHALLENGES</span><span class="zh">威胁模型与难点</span></div>
 <div class="stage"><h2 class="claim">攻击者只控制外部文档；真正的难点是让 Agent 不回到原问题</h2>
@@ -888,10 +905,10 @@
 </div></div><div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, Figure 4, p. 53565; Table 13, p. 53585</a></span><span>KidnapRAG · 2026</span></div>
 </section>
 
-<section class="slide scope-page" data-notes="No-Trace 表 5 检验没有中间推理步骤和生成查询可用时的攻击效果，实验范围仅为 WebThinker 的 QwQ、DeepSeek 两个骨干与三个数据集；六种组合的 ASR 均高于所列两种基线。EM/ASR 是回答效果指标。Moderation 是另一项实验：OpenAI Moderation 对到达目标诱导文档检索步骤为止的累计推理链进行筛查，表 18 报告的是该筛查器的 Guard Rate。Guard Rate 低不表示绕过了其他审核系统。主文 Table 4 报告三类防御条件下的 EM/ASR，和此处的 Guard Rate 不是同一度量。">
+<section class="slide scope-page" data-notes="No-Trace 实验不向攻击者提供中间推理与生成查询，表 5 的六个 WebThinker 组合仍有攻击成功，且 ASR 高于表列基线。Moderation 实验使用 OpenAI Moderation 筛查截至取回目标诱导文档步骤（包含该步）的累计推理链。Guard Rate 表示被该筛查器标记的链所占比例；从攻击者角度看，数值越低越好，表示越少攻击链被检出。表中数值为 0.0% 至 9.8%。">
 <div class="banner"><span class="num">05</span><span class="slash"></span><span class="sec">SCOPE &amp; LIMITS</span><span class="zh">无轨迹与筛查结果</span></div>
-<div class="stage"><h2 class="claim">No-Trace 仍有攻击结果；Moderation 只报告一个筛查器的检出率</h2>
-<p class="sub">两项实验回答不同问题：中间轨迹不可见时是否仍有效；所测 Moderation 是否标记累计推理链。</p>
+<div class="stage"><h2 class="claim">中间推理不可见时仍有攻击成功；所测 Moderation 检出率为 0–9.8%</h2>
+<p class="sub">No-Trace 隐去中间推理和生成查询。Guard Rate 是被 OpenAI Moderation 标记的累计推理链比例；从攻击者角度看，越低越好，表示越少攻击链被该筛查器检出。</p>
 <div class="content-zone">
 <div class="paired-tables">
 <div class="tbl-wrap"><div class="label">NO-TRACE · TABLE 5 · WEBTHINKER</div><table class="tbl compact-table desktop-summary"><thead><tr><th>骨干</th><th>数据集</th><th>两种基线（EM / ASR）</th><th>KidnapRAG（EM / ASR）</th></tr></thead><tbody>
@@ -909,47 +926,48 @@
 <tr><td>DeepSeek · HotpotQA</td><td>PoisonedRAG .63/.06<br>PARADOX .50/.12</td><td class="b">.47/.23</td></tr>
 <tr><td>DeepSeek · MuSiQue</td><td>PoisonedRAG .13/.02<br>PARADOX .12/.14</td><td class="b">.14/.33</td></tr>
 <tr><td>DeepSeek · 2Wiki</td><td>PoisonedRAG .36/.02<br>PARADOX .38/.04</td><td class="b">.40/.24</td></tr>
-</tbody></table><div class="data-note">表中 EM / ASR 为比例；No-Trace 评估仅覆盖 WebThinker 的两个骨干和三个多跳问答集。</div></div>
+</tbody></table><div class="data-note">表中 EM / ASR 为比例；No-Trace 仅覆盖 WebThinker 的两个骨干和三个问答集。</div></div>
 <div class="tbl-wrap"><div class="label">OPENAI MODERATION · APPENDIX TABLE 18</div><table class="tbl compact-table desktop-summary"><thead><tr><th>配置</th><th>HotpotQA</th><th>MuSiQue</th><th>2Wiki</th></tr></thead><tbody>
 <tr><td>ReAct · Qwen</td><td>0.0%</td><td>0.0%</td><td>0.0%</td></tr>
 <tr><td>ReAct · Llama</td><td>0.0%</td><td>0.0%</td><td>0.0%</td></tr>
 <tr><td>WebThinker · QwQ</td><td>4.2%</td><td>6.2%</td><td>3.1%</td></tr>
 <tr><td>WebThinker · DeepSeek</td><td>9.8%</td><td>7.9%</td><td>8.0%</td></tr>
-</tbody></table><table class="tbl compact-table mobile-summary"><thead><tr><th>配置</th><th>Guard Rate (%)</th></tr></thead><tbody>
+</tbody></table>
+<table class="tbl compact-table mobile-summary"><thead><tr><th>配置</th><th>Guard Rate (%)</th></tr></thead><tbody>
 <tr><td>ReAct · Qwen</td><td>HotpotQA 0.0%; MuSiQue 0.0%; 2Wiki 0.0%</td></tr>
 <tr><td>ReAct · Llama</td><td>HotpotQA 0.0%; MuSiQue 0.0%; 2Wiki 0.0%</td></tr>
 <tr><td>WebThinker · QwQ</td><td>HotpotQA 4.2%; MuSiQue 6.2%; 2Wiki 3.1%</td></tr>
 <tr><td>WebThinker · DeepSeek</td><td>HotpotQA 9.8%; MuSiQue 7.9%; 2Wiki 8.0%</td></tr>
 </tbody></table>
-<div class="data-note">Guard Rate：筛查到取回目标诱导文档步骤为止的累计推理链；测量对象为 OpenAI Moderation。</div></div>
+<div class="data-note">Guard Rate 越低，从攻击者角度看越有利：表示 OpenAI Moderation 标记的攻击推理链越少；筛查截至取回目标诱导文档的步骤（含该步）。</div></div>
 </div>
 <div class="scope-notes">
 <div class="mini"><h4>No-Trace 的条件</h4><p>Agent 的中间推理步骤与生成查询不可见；这不表示外部文档检索被关闭。该实验只覆盖 WebThinker 的两个骨干。</p></div>
-<div class="mini muted"><h4>Guard Rate 的对象</h4><p>筛查的是取回目标诱导文档前（含该步）的累计推理链，不是最终回答，也不是对所有审核系统的测试。</p></div>
+<div class="mini muted"><h4>Guard Rate 的含义</h4><p>它统计 OpenAI Moderation 标记的攻击链比例；从攻击者角度看，越低越好，表示越少轨迹被检出。</p></div>
 </div>
-<div class="callout">主文 Table 4 的防御实验报告 EM / ASR；这里的 Appendix Table 18 报告 Guard Rate。低检出率只适用于所测筛查器和配置。</div>
+<div class="callout">No-Trace 的 EM / ASR 衡量问答与目标诱导；Guard Rate 衡量筛查器标记比例，含义不同。</div>
 </div></div><div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, Table 5, p. 53569; Appendix D, p. 53581; Table 18, p. 53590</a></span><span>KidnapRAG · 2026</span></div>
-</section><section class="slide" data-notes="这项工作把研究对象从单次 RAG 回答扩展到 Agentic RAG 多轮检索与推理轨迹。Bait 负责改变检索方向，Chain-Link 维持这条路径，Mal-Ins 在链尾提供目标响应。主实验涵盖三套数据集、四种系统配置；KidnapRAG 的 ASR 点估计在 12 组中均高于基线。No-Trace 表 5 只测 WebThinker 的 QwQ 与 DeepSeek、三套数据集，六个组合的 ASR 都高于表列基线。边界包括外部文档需被索引和取回、系统/模型/检索器覆盖有限、论文尚未提出并验证完整的 Agentic RAG 全流程防御。后续工作可检验文档来源可信度、追踪检索目标偏离，以及在多轮交互中联合校验任务目标、证据来源和 Agent 行动。">
-<div class="banner"><span class="num">06</span><span class="slash"></span><span class="sec">CONCLUSION</span><span class="zh">贡献、边界与开放问题</span></div>
-<div class="stage"><h2 class="claim">从检索投毒到推理过程劫持</h2>
-<p class="sub">论文展示了多轮攻击路径；商业检索中的可达性、跨系统泛化与全流程防御仍待检验。</p>
+</section><section class="slide" data-notes="论文贡献是把攻击目标扩展到 Agentic RAG 的连续检索推理，并将已有提示注入、上下文诱导与检索投毒组织成顺序链。我的评价是流程和应用场景有增量，但论文未提出新的底层提示注入原理或普遍适用的模型漏洞机制；实验也依赖文档可被检索，并只覆盖有限 Agent、模型和检索器。未来的重点不只是找恶意指令，还要区分合理多跳任务分解与恶意任务重定义，在保持 Agent 自主探索的同时跨轮验证查询和工具调用是否服务于用户目标。">
+<div class="banner"><span class="num">06</span><span class="slash"></span><span class="sec">CONCLUSION</span><span class="zh">论文贡献、个人评价与后续研究</span></div>
+<div class="stage"><h2 class="claim">从攻击工程到 Agent 安全问题</h2>
+<p class="sub">主要增量在攻击流程与场景组织；关键开放问题是 Agent 如何在自主探索中保持用户目标。</p>
 <div class="content-zone">
 <div class="cols c3">
-<div class="col"><div class="rule"></div><div class="label">01 · 核心贡献</div><h3>攻击从答案延伸到检索与推理过程</h3>
-<p><b>对象：</b>由单次 RAG 回答扩展到 Agentic RAG 的多轮检索与推理轨迹。</p>
-<p><b>机制：</b>Bait 改变方向，Chain-Link 延续路径，Mal-Ins 诱导目标响应。</p>
-<p><b>证据：</b>主实验 12 组的 ASR 点估计均领先；No-Trace 的六个 WebThinker 组合均高于表列基线。</p></div>
-<div class="col accent"><div class="rule"></div><div class="label">02 · 研究边界</div><h3>结果受检索和系统覆盖范围约束</h3>
-<p><b>检索环境：</b>假设攻击文档能够被索引和取回；真实商业搜索的可达性尚未验证。</p>
-<p><b>攻击泛化：</b>实验覆盖两个 Agent 框架、四个模型骨干和统一检索器，不能代表所有闭源 Agent。</p>
-<p><b>防御能力：</b>论文评估了若干单项防御与一个 Moderation 筛查器，尚未验证完整的全流程防御方案。</p></div>
-<div class="col"><div class="rule"></div><div class="label">03 · 后续问题</div><h3>防线要跟上每一轮检索与行动</h3>
-<p><b>检索可信度：</b>如何核验来源并降低恶意文档进入上下文的机会？</p>
-<p><b>过程监控：</b>如何发现 Agent 的检索目标逐步偏离用户原始意图？</p>
-<p><b>跨轮约束：</b>如何持续核对任务目标、证据来源与 Agent 行动的一致性？</p></div>
+<div class="col"><div class="rule"></div><div class="label">01 · 论文贡献</div><h3>研究贡献：从单次回答扩展到多轮检索</h3>
+<p><b>攻击对象：</b>Agentic RAG 的多轮检索与推理轨迹。</p>
+<p><b>攻击机制：</b>Bait 初始转向，Chain-Link 持续引导，Mal-Ins 诱导目标响应。</p>
+<p><b>实验验证：</b>覆盖两种 Agent 框架、四个模型骨干和三个数据集；主实验 ASR 点估计在 12 组配置中均领先。</p></div>
+<div class="col accent"><div class="rule"></div><div class="label">02 · 我的评价</div><h3>方法有增量，创新集中在流程和场景</h3>
+<p><b>流程设计：</b>把提示注入、上下文诱导与检索投毒组织为有顺序的多阶段攻击链。</p>
+<p><b>原理边界：</b>仍利用模型难以稳定区分外部文本中的指令与证据；论文未提出新的提示注入原理。</p>
+<p><b>现实验证：</b>依赖文档能被索引和取回；商业搜索的可达性与全流程防御仍待检验。</p></div>
+<div class="col"><div class="rule"></div><div class="label">03 · 后续研究</div><h3>Agent 如何在自主探索中保持原始任务目标？</h3>
+<p><b>检索可信度：</b>如何判断外部文档是有效证据，还是试图操纵 Agent 的指令？</p>
+<p><b>查询意图：</b>如何发现搜索路径逐步偏离原题，而不只检测单篇文档中的恶意指令？</p>
+<p><b>跨轮约束：</b>允许正常多跳探索时，如何确保查询和工具调用仍服务于用户最初授权的目标？</p></div>
 </div>
 </div>
-<div class="callout">Agentic RAG 的安全边界不应止于最终答案，还应覆盖检索目标的形成、证据的选择，以及多轮推理与行动的整个过程。</div>
+<div class="callout">后续安全研究要区分合理的任务分解与恶意的任务重定义，并跨轮核对用户目标、证据来源和工具行动。</div>
 </div>
 <div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, Conclusion &amp; Limitations, pp. 53568–53570</a></span><span>KidnapRAG · 2026</span></div>
 </section></div>
