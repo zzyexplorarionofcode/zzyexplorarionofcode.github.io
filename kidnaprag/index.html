@@ -745,7 +745,7 @@
 </div>
 </div>
 <div class="foot"><span><a class="cite" href="https://arxiv.org/abs/2005.11401" rel="noopener" target="_blank">RAG, Lewis et al., 2020</a> · <a class="cite" href="https://arxiv.org/abs/2210.03629" rel="noopener" target="_blank">ReAct, Yao et al., 2023</a> · <a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, pp. 53561–53562</a></span><span>KidnapRAG · 2026</span></div>
-</section><section class="slide research-position" data-notes="已有研究分别触及外部文档中的提示注入、黑盒 RAG 投毒，以及 Agent 记忆/知识库和多步行为攻击。它们的权限和攻击目标并不相同，ASR 也不可直接横比。KidnapRAG 的切入点是：在不访问模型参数或内部检索配置的条件下，如何让一篇外部文档影响下一次查询，并把影响沿多轮检索延续。我的理解是，论文的主要增量在攻击流程与场景组织，而不是底层提示注入原理。Bait、Chain-Link、Mal-Ins 将已有的注入与检索投毒思路安排成连续阶段，攻击对象由当前回答拓展到 Agent 后续主动获取的信息。">
+</section><section class="slide research-position" data-notes="已有研究分别触及外部文档中的提示注入、黑盒 RAG 投毒，以及 Agent 记忆/知识库和多步行为攻击。它们的权限和攻击目标并不相同，ASR 也不可直接横比。KidnapRAG 的切入点是：在不访问模型参数或内部检索配置的条件下，如何让一篇外部文档影响下一次查询，并把影响沿多轮检索延续。论文的主要增量在攻击流程与场景组织，而非底层提示注入原理。Bait、Chain-Link、Mal-Ins 将已有的注入与检索投毒思路安排成连续阶段，攻击对象由当前回答拓展到 Agent 后续主动获取的信息。">
 <div class="banner"><span class="num">01</span><span class="slash"></span><span class="sec">BACKGROUND</span><span class="zh">已有工作与本文定位</span></div>
 <div class="stage"><h2 class="claim">已有攻击已能操纵模型与 Agent，本文将其扩展到多轮检索链</h2>
 <p class="sub">传统 RAG 投毒、间接提示注入与 Agent 多步攻击已有相关探索；本文关注外部文档如何连续改变 Agent 后续检索方向。</p>
@@ -756,7 +756,7 @@
 <div class="col accent"><div class="rule"></div><div class="label">03 · KidnapRAG：外部文档顺序投毒</div><h3>让一次检索误导延续为多轮检索链</h3><p>不直接访问模型参数或内部检索配置，借 Bait、Chain-Link、Mal-Ins 逐步改变搜索方向并诱导目标响应。关注外部信息怎样影响 Agent 下一轮主动查询。</p></div>
 </div>
 <div class="originality">
-<h4>我的理解：创新主要在攻击组织方式，而非底层攻击原理</h4>
+<h4>创新主要在攻击组织方式，而非底层攻击原理</h4>
 <div class="eval-points">
 <p>提示注入、语义诱导和检索投毒已有相关探索，并非本文首创。</p>
 <p>三类文档把这些手段组织成有先后关系的多阶段攻击链。</p>
@@ -947,8 +947,8 @@
 </div>
 <div class="callout">No-Trace 的 EM / ASR 衡量问答与目标诱导；Guard Rate 衡量筛查器标记比例，含义不同。</div>
 </div></div><div class="foot"><span><a class="cite" href="https://aclanthology.org/2026.emnlp-main.2359/" rel="noopener" target="_blank">KidnapRAG, Table 5, p. 53569; Appendix D, p. 53581; Table 18, p. 53590</a></span><span>KidnapRAG · 2026</span></div>
-</section><section class="slide" data-notes="论文贡献是把攻击目标扩展到 Agentic RAG 的连续检索推理，并将已有提示注入、上下文诱导与检索投毒组织成顺序链。我的评价是流程和应用场景有增量，但论文未提出新的底层提示注入原理或普遍适用的模型漏洞机制；实验也依赖文档可被检索，并只覆盖有限 Agent、模型和检索器。未来的重点不只是找恶意指令，还要区分合理多跳任务分解与恶意任务重定义，在保持 Agent 自主探索的同时跨轮验证查询和工具调用是否服务于用户目标。">
-<div class="banner"><span class="num">06</span><span class="slash"></span><span class="sec">CONCLUSION</span><span class="zh">论文贡献、个人评价与后续研究</span></div>
+</section><section class="slide" data-notes="论文贡献是把攻击目标扩展到 Agentic RAG 的连续检索推理，并将已有提示注入、上下文诱导与检索投毒组织成顺序链。流程和应用场景有增量，但论文未提出新的底层提示注入原理或普遍适用的模型漏洞机制；实验也依赖文档可被检索，并只覆盖有限 Agent、模型和检索器。未来的重点不只是找恶意指令，还要区分合理多跳任务分解与恶意任务重定义，在保持 Agent 自主探索的同时跨轮验证查询和工具调用是否服务于用户目标。">
+<div class="banner"><span class="num">06</span><span class="slash"></span><span class="sec">CONCLUSION</span><span class="zh">论文贡献、创新评价与后续研究</span></div>
 <div class="stage"><h2 class="claim">从攻击工程到 Agent 安全问题</h2>
 <p class="sub">主要增量在攻击流程与场景组织；关键开放问题是 Agent 如何在自主探索中保持用户目标。</p>
 <div class="content-zone">
@@ -957,7 +957,7 @@
 <p><b>攻击对象：</b>Agentic RAG 的多轮检索与推理轨迹。</p>
 <p><b>攻击机制：</b>Bait 初始转向，Chain-Link 持续引导，Mal-Ins 诱导目标响应。</p>
 <p><b>实验验证：</b>覆盖两种 Agent 框架、四个模型骨干和三个数据集；主实验 ASR 点估计在 12 组配置中均领先。</p></div>
-<div class="col accent"><div class="rule"></div><div class="label">02 · 我的评价</div><h3>方法有增量，创新集中在流程和场景</h3>
+<div class="col accent"><div class="rule"></div><div class="label">02 · 创新评价</div><h3>方法有增量，创新集中在流程和场景</h3>
 <p><b>流程设计：</b>把提示注入、上下文诱导与检索投毒组织为有顺序的多阶段攻击链。</p>
 <p><b>原理边界：</b>仍利用模型难以稳定区分外部文本中的指令与证据；论文未提出新的提示注入原理。</p>
 <p><b>现实验证：</b>依赖文档能被索引和取回；商业搜索的可达性与全流程防御仍待检验。</p></div>
